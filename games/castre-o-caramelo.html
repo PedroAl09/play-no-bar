@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Doutor × Caramelo</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{font-size:clamp(14px,2.1vh,22px)}
+  html,body{height:100%;background:#1b1f2b;overflow:hidden;
+    font-family:"Trebuchet MS","Comic Sans MS","Segoe UI",system-ui,sans-serif;
+    -webkit-user-select:none;user-select:none;touch-action:none;color:#3b2a1a}
+  canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+
+  .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    background:rgba(20,18,40,.5);backdrop-filter:blur(2px);animation:fade .3s ease-out}
+  .overlay.hidden{display:none}
+  .card{width:min(94vw,36rem);max-height:96vh;overflow:auto;background:#fff7e0;border:.3rem solid #3b2a1a;
+    border-radius:1.6rem;padding:1.2rem 1.6rem 1.5rem;text-align:center;box-shadow:0 .45rem 0 #3b2a1a;
+    animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+  .hero{display:flex;align-items:flex-end;justify-content:center;gap:1rem;height:11rem;margin-bottom:.4rem}
+  .hero img{height:100%;width:auto;filter:drop-shadow(0 .3rem 0 rgba(0,0,0,.18))}
+  .hero img.dog{height:82%;animation:shake .35s infinite}
+  .scene{width:100%;max-height:40vh;object-fit:contain;border-radius:1rem;border:.2rem solid #3b2a1a;margin-bottom:.7rem;background:#ffe28a}
+  h1{font-size:2.3rem;line-height:1.05;margin-bottom:.5rem;letter-spacing:-.02rem}
+  h1.win{color:#1f9d55} h1.lose{color:#d6336c}
+  p{font-size:1rem;line-height:1.35;margin-bottom:.7rem}
+  .keys{display:flex;gap:1.4rem;justify-content:center;margin:.5rem 0 .8rem;font-weight:bold}
+  .keys span{display:flex;align-items:center;gap:.4rem}
+  kbd{display:inline-block;min-width:2.2rem;padding:.2rem .6rem;background:#fff;border:.15rem solid #3b2a1a;
+    border-bottom-width:.3rem;border-radius:.5rem;font:inherit;font-size:1.2rem}
+  .stats{display:inline-block;background:#ffe9a8;border:.12rem solid #3b2a1a;border-radius:.9rem;padding:.35rem 1rem;font-size:.95rem;margin:.1rem 0 1rem}
+  button{font:inherit;font-weight:bold;font-size:1.35rem;color:#fff;background:#ff8a1f;cursor:pointer;
+    border:.2rem solid #3b2a1a;border-radius:1.1rem;padding:.5rem 2.4rem;box-shadow:0 .3rem 0 #3b2a1a;transition:transform .08s,box-shadow .08s}
+  button:hover{background:#ff9a3d}
+  button:active{transform:translateY(.3rem);box-shadow:0 0 0 #3b2a1a}
+  .hint{font-size:.8rem;opacity:.7;margin-top:.8rem}
+  #fsbtn{position:fixed;right:.8rem;top:.8rem;z-index:5;font-size:.85rem;padding:.3rem .8rem;border-radius:.7rem;
+    box-shadow:0 .15rem 0 #3b2a1a;background:rgba(255,247,224,.92);color:#3b2a1a}
+  @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  @keyframes shake{0%,100%{transform:translateX(-1px) rotate(-1deg)}50%{transform:translateX(1px) rotate(1deg)}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<button id="fsbtn" title="Tela cheia (F)">⛶ Tela cheia (F)</button>
+
+<div class="overlay" id="menu">
+  <div class="card">
+    <div class="hero"><img id="imgDoc" alt="Médico"><img id="imgDog" class="dog" alt="Cachorro caramelo assustado"></div>
+    <h1>Doutor × Caramelo</h1>
+    <p>O caramelo está assustado e deixando umas <b>surpresinhas</b> pela rua! Alcance-o, mas desvie das fezes, dos <b>carros</b> e das <b>motos</b>.</p>
+    <div class="keys"><span><kbd>A</kbd> esquerda</span><span><kbd>D</kbd> direita</span></div>
+    <p>Cada desvio te aproxima do cachorro. Escorregar ou ser atingido faz você perder terreno — <b>3 batidas e acabou!</b></p>
+    <button id="btnStart">Jogar</button>
+    <div class="hint">O jogo abre em tela cheia · F alterna tela cheia · No celular, toque na metade esquerda/direita</div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="win">
+  <div class="card">
+    <img id="imgWin" class="scene" alt="O médico agarrando o cachorro caramelo">
+    <h1 class="win">Vitória!</h1>
+    <p>O doutor alcançou o caramelo e deu um agarrão de desenho animado nele!</p>
+    <div class="stats">Desvios: <b id="wDodged">0</b> &nbsp;•&nbsp; Tempo: <b id="wTime">0:00</b> &nbsp;•&nbsp; Batidas: <b id="wSlips">0</b></div><br>
+    <button id="btnWin">Jogar de novo</button>
+    <div class="hint">Pressione Enter para recomeçar</div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="lose">
+  <div class="card">
+    <div class="hero" style="height:8rem"><img id="imgLose" alt="Médico" style="transform:rotate(-8deg)"></div>
+    <h1 class="lose">Derrota!</h1>
+    <p>O doutor levou 3 tombos e o caramelo escapou. Hora de trocar os sapatos…</p>
+    <div class="stats">Desvios: <b id="lDodged">0</b> &nbsp;•&nbsp; Tempo: <b id="lTime">0:00</b></div><br>
+    <button id="btnLose">Tentar de novo</button>
+    <div class="hint">Pressione Enter para recomeçar</div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ============================================================
+   ILUSTRAÇÕES (SVG desenhados em código, convertidos em imagens)
+   ============================================================ */
+const dataURL = s => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+const mkImg = s => { const i = new Image(); i.src = dataURL(s); return i; };
+const ready = i => i && i.complete && i.naturalWidth > 0;
+const svg = (w, h, body) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w*2}" height="${h*2}">${body}</svg>`;
+
+const SK = '#f6c9a0', DK = '#34495e', HAIR = '#3b2a20', TEAL = '#2aa7a1';
+const dropSVG = (x,y,k) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M0 -11 C7 0 9 7 0 11 C-9 7 -7 0 0 -11Z" fill="#8edcff" stroke="#2a7fb5" stroke-width="2.2"/><ellipse cx="-2.5" cy="3" rx="2" ry="3.4" fill="#fff" opacity=".85"/></g>`;
+const starPts = (cx,cy,r) => { const p=[]; for(let i=0;i<10;i++){ const a=i*Math.PI/5-Math.PI/2, rr=i%2?r*.45:r; p.push((cx+Math.cos(a)*rr).toFixed(1)+','+(cy+Math.sin(a)*rr).toFixed(1)); } return p.join(' '); };
+const starSVG = (cx,cy,r,fill) => `<polygon points="${starPts(cx,cy,r)}" fill="${fill||'#ffd23f'}" stroke="#a97c00" stroke-width="2.5" stroke-linejoin="round"/>`;
+
+/* ---------- Cachorro caramelo ASSUSTADO (visto de trás, olhando para trás) ---------- */
+function dogSVG(ph){
+  const a = ph/4*Math.PI*2, s = Math.sin(a), c = Math.cos(a);
+  const ho = s*9, fo = c*8, tr = s*7, ear = c*9, j = s*1.8;
+  const OL = '#5b3314';
+  let b = `<defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eeb056"/><stop offset="1" stop-color="#cf8636"/></linearGradient>
+    <radialGradient id="hg" cx=".4" cy=".3" r=".85"><stop offset="0" stop-color="#f4bf6b"/><stop offset="1" stop-color="#d98f3d"/></radialGradient>
+  </defs>`;
+  /* rabo entre as pernas, tremendo */
+  b += `<path d="M100 205 Q${100+tr} 226 ${100+tr*1.7} 242" stroke="${OL}" stroke-width="19" fill="none" stroke-linecap="round"/>
+        <path d="M100 205 Q${100+tr} 226 ${100+tr*1.7} 242" stroke="#d98f3d" stroke-width="11" fill="none" stroke-linecap="round"/>
+        <circle cx="${100+tr*1.7}" cy="243" r="8" fill="#f6dfb2" stroke="${OL}" stroke-width="3"/>`;
+  /* patas traseiras */
+  for(const sd of [-1,1]){
+    const x = 100 + sd*38, y = 212 + sd*ho;
+    b += `<ellipse cx="${x}" cy="${y-14}" rx="19" ry="25" fill="#c98238" stroke="${OL}" stroke-width="4"/>
+          <ellipse cx="${x}" cy="${y+9}" rx="17" ry="11" fill="#f6dfb2" stroke="${OL}" stroke-width="3.5"/>
+          <path d="M${x-6} ${y+6} v6 M${x} ${y+6} v7 M${x+6} ${y+6} v6" stroke="${OL}" stroke-width="2" stroke-linecap="round"/>`;
+  }
+  /* corpo */
+  b += `<ellipse cx="100" cy="150" rx="56" ry="74" fill="url(#bg)" stroke="${OL}" stroke-width="4.5"/>
+        <ellipse cx="88" cy="168" rx="28" ry="42" fill="#bd7630" opacity=".7"/>
+        <path d="M68 124 Q100 104 132 124" stroke="#f7c27a" stroke-width="5" fill="none" stroke-linecap="round" opacity=".85"/>
+        <ellipse cx="66" cy="190" rx="24" ry="30" fill="none" stroke="#a8631f" stroke-width="3" opacity=".55"/>
+        <ellipse cx="134" cy="190" rx="24" ry="30" fill="none" stroke="#a8631f" stroke-width="3" opacity=".55"/>`;
+  /* patas dianteiras */
+  for(const sd of [-1,1]){
+    const x = 100 + sd*52, y = 134 - sd*fo;
+    b += `<ellipse cx="${x}" cy="${y}" rx="15" ry="24" fill="#c98238" stroke="${OL}" stroke-width="4"/>
+          <ellipse cx="${x}" cy="${y+21}" rx="14" ry="9" fill="#f6dfb2" stroke="${OL}" stroke-width="3.5"/>`;
+  }
+  /* orelhas esvoaçantes */
+  b += `<ellipse cx="50" cy="60" rx="18" ry="36" transform="rotate(${-28+ear} 50 60)" fill="#a8631f" stroke="${OL}" stroke-width="4"/>
+        <ellipse cx="50" cy="62" rx="8" ry="22" transform="rotate(${-28+ear} 50 60)" fill="#7e4713" opacity=".5"/>
+        <ellipse cx="150" cy="60" rx="18" ry="36" transform="rotate(${28-ear} 150 60)" fill="#a8631f" stroke="${OL}" stroke-width="4"/>
+        <ellipse cx="150" cy="62" rx="8" ry="22" transform="rotate(${28-ear} 150 60)" fill="#7e4713" opacity=".5"/>`;
+  /* cabeça */
+  b += `<circle cx="100" cy="72" r="46" fill="url(#hg)" stroke="${OL}" stroke-width="4.5"/>
+        <path d="M86 32 Q100 24 114 32" stroke="#f7c27a" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>
+        <ellipse cx="100" cy="96" rx="27" ry="22" fill="#f6dfb2" stroke="${OL}" stroke-width="3.5"/>`;
+  /* olhos arregalados */
+  for(const sd of [-1,1]){
+    const x = 100 + sd*24;
+    b += `<ellipse cx="${x}" cy="66" rx="15" ry="17" fill="#fff" stroke="${OL}" stroke-width="3.5"/>
+          <circle cx="${x - sd*2 + j}" cy="68" r="4.8" fill="#1d120c"/>
+          <circle cx="${x - sd*3 + j}" cy="66" r="1.7" fill="#fff"/>
+          <path d="M${x+sd*19} 52 q${sd*5} 8 0 16" stroke="${OL}" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".7"/>`;
+  }
+  /* sobrancelhas preocupadas */
+  b += `<path d="M60 54 Q74 44 90 36" stroke="${OL}" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+        <path d="M140 54 Q126 44 110 36" stroke="${OL}" stroke-width="5.5" fill="none" stroke-linecap="round"/>`;
+  /* focinho, nariz e boca aberta gritando */
+  b += `<ellipse cx="100" cy="84" rx="10" ry="7" fill="#2a1a14"/><ellipse cx="97" cy="82" rx="3.2" ry="1.8" fill="#fff" opacity=".7"/>
+        <path d="M100 91 v4" stroke="${OL}" stroke-width="2.5" stroke-linecap="round"/>
+        <ellipse cx="100" cy="108" rx="13" ry="14" fill="#7a1f2b" stroke="#3a0f14" stroke-width="3"/>
+        <path d="M91 98 h18 v5 h-18z" fill="#fff"/>
+        <ellipse cx="100" cy="117" rx="8.5" ry="6" fill="#ff7d95"/>`;
+  /* suor e linhas de tremedeira */
+  b += dropSVG(30,36,1.2) + dropSVG(172,30,1) + dropSVG(166,94,.9);
+  b += `<path d="M92 20 l-4 -11 M100 17 v-12 M108 20 l4 -11 M30 76 l-11 -3 M170 76 l11 -3" stroke="${OL}" stroke-width="3" stroke-linecap="round"/>`;
+  return svg(200, 262, b);
+}
+
+/* ---------- Médico: vista de FRENTE (abertura) ---------- */
+function docFrontSVG(){
+  const O = DK;
+  let b = `<g transform="translate(20 0)">`;
+  /* pernas e sapatos */
+  b += `<rect x="66" y="196" width="30" height="66" rx="12" fill="${TEAL}" stroke="${O}" stroke-width="4"/>
+        <rect x="104" y="196" width="30" height="66" rx="12" fill="${TEAL}" stroke="${O}" stroke-width="4"/>
+        <ellipse cx="78" cy="268" rx="23" ry="12" fill="#fff" stroke="${O}" stroke-width="4"/>
+        <ellipse cx="122" cy="268" rx="23" ry="12" fill="#fff" stroke="${O}" stroke-width="4"/>`;
+  /* braço direito (do espectador) segurando a maleta */
+  b += `<path d="M168 214 q0 -16 14 -16 q14 0 14 16" fill="none" stroke="#5a3a1c" stroke-width="5"/>
+        <rect x="152" y="212" width="58" height="42" rx="8" fill="#9a6532" stroke="#4a2c12" stroke-width="4"/>
+        <rect x="172" y="222" width="18" height="10" rx="3" fill="#ffd23f" stroke="#4a2c12" stroke-width="2.5"/>
+        <path d="M146 128 Q166 160 176 208" stroke="${O}" stroke-width="38" fill="none" stroke-linecap="round"/>
+        <path d="M146 128 Q166 160 176 208" stroke="#fff" stroke-width="30" fill="none" stroke-linecap="round"/>
+        <circle cx="178" cy="214" r="12" fill="${SK}" stroke="${O}" stroke-width="3.5"/>`;
+  /* braço esquerdo acenando */
+  b += `<path d="M54 128 Q22 112 20 72" stroke="${O}" stroke-width="38" fill="none" stroke-linecap="round"/>
+        <path d="M54 128 Q22 112 20 72" stroke="#fff" stroke-width="30" fill="none" stroke-linecap="round"/>
+        <circle cx="20" cy="60" r="13" fill="${SK}" stroke="${O}" stroke-width="3.5"/>
+        <ellipse cx="9" cy="46" rx="4" ry="8" fill="${SK}" stroke="${O}" stroke-width="2.5"/>
+        <ellipse cx="20" cy="42" rx="4" ry="9" fill="${SK}" stroke="${O}" stroke-width="2.5"/>
+        <ellipse cx="31" cy="46" rx="4" ry="8" fill="${SK}" stroke="${O}" stroke-width="2.5"/>`;
+  /* jaleco */
+  b += `<path d="M50 118 Q100 98 150 118 L162 238 Q100 252 38 238 Z" fill="#fff" stroke="${O}" stroke-width="4.5" stroke-linejoin="round"/>
+        <path d="M80 108 L100 178 L120 108 Z" fill="${TEAL}" stroke="${O}" stroke-width="3"/>
+        <path d="M72 110 L96 170 L74 180 Z" fill="#fff" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M128 110 L104 170 L126 180 Z" fill="#fff" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="100" cy="202" r="3.5" fill="#cfd8e0" stroke="${O}" stroke-width="2"/><circle cx="100" cy="222" r="3.5" fill="#cfd8e0" stroke="${O}" stroke-width="2"/>
+        <rect x="122" y="190" width="24" height="24" rx="4" fill="#fff" stroke="#b7c3cf" stroke-width="3"/>
+        <rect x="131" y="180" width="5" height="18" rx="2" fill="#2b8fd6" stroke="${O}" stroke-width="1.5"/>
+        <rect x="56" y="190" width="28" height="18" rx="4" fill="#fff" stroke="#b7c3cf" stroke-width="3"/>
+        <path d="M70 193 v12 M64 199 h12" stroke="#2b8fd6" stroke-width="3" stroke-linecap="round"/>`;
+  /* estetoscópio */
+  b += `<path d="M82 110 C56 152 74 194 100 194 C126 194 144 152 118 110" fill="none" stroke="#3a3a45" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="100" cy="198" r="10" fill="#c5ccd3" stroke="#3a3a45" stroke-width="3.5"/><circle cx="100" cy="198" r="4" fill="#8f9aa5"/>`;
+  /* pescoço, orelhas, cabeça */
+  b += `<rect x="88" y="98" width="24" height="20" fill="${SK}" stroke="${O}" stroke-width="3"/>
+        <circle cx="56" cy="70" r="9" fill="${SK}" stroke="${O}" stroke-width="3.5"/><circle cx="144" cy="70" r="9" fill="${SK}" stroke="${O}" stroke-width="3.5"/>
+        <circle cx="100" cy="66" r="44" fill="${SK}" stroke="${O}" stroke-width="4.5"/>
+        <path d="M57 58 Q58 16 100 16 Q142 16 143 58 Q128 36 100 38 Q72 36 57 58Z" fill="${HAIR}" stroke="${O}" stroke-width="3.5" stroke-linejoin="round"/>
+        <path d="M60 46 Q100 28 140 46" fill="none" stroke="#8f9aa5" stroke-width="7" stroke-linecap="round"/>
+        <circle cx="100" cy="30" r="16" fill="#dfe7ee" stroke="#5c6772" stroke-width="4"/>
+        <circle cx="100" cy="30" r="10" fill="#fff" opacity=".75"/>
+        <path d="M93 25 l7 -4" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`;
+  /* rosto simpático */
+  b += `<path d="M69 57 Q80 49 91 55" stroke="${HAIR}" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+        <path d="M109 55 Q120 49 131 57" stroke="${HAIR}" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+        <ellipse cx="82" cy="69" rx="8.5" ry="10.5" fill="#fff" stroke="${O}" stroke-width="2.8"/>
+        <ellipse cx="118" cy="69" rx="8.5" ry="10.5" fill="#fff" stroke="${O}" stroke-width="2.8"/>
+        <circle cx="84" cy="71" r="4.8" fill="#2b1b12"/><circle cx="116" cy="71" r="4.8" fill="#2b1b12"/>
+        <circle cx="85.5" cy="69" r="1.6" fill="#fff"/><circle cx="117.5" cy="69" r="1.6" fill="#fff"/>
+        <circle cx="68" cy="88" r="8" fill="#ff9a8b" opacity=".6"/><circle cx="132" cy="88" r="8" fill="#ff9a8b" opacity=".6"/>
+        <path d="M100 76 Q94 86 101 89" stroke="#c58a63" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M80 95 Q100 119 120 95 Q100 101 80 95Z" fill="#8b2635" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M84 96.5 Q100 104 116 96.5 L114 101 Q100 108 86 101 Z" fill="#fff"/>`;
+  b += `</g>`;
+  return svg(240, 288, b);
+}
+
+/* ---------- Médico: vista de COSTAS correndo (4 quadros) ---------- */
+function docBackSVG(ph){
+  const a = ph/4*Math.PI*2, s = Math.sin(a), lo = s*13, ao = s*14;
+  const O = DK;
+  let b = `<g transform="translate(20 0)">`;
+  /* pernas */
+  b += `<rect x="66" y="${204+lo}" width="30" height="62" rx="12" fill="${TEAL}" stroke="${O}" stroke-width="4"/>
+        <rect x="104" y="${204-lo}" width="30" height="62" rx="12" fill="${TEAL}" stroke="${O}" stroke-width="4"/>
+        <ellipse cx="81" cy="${268+lo}" rx="20" ry="12" fill="#fff" stroke="${O}" stroke-width="4"/>
+        <ellipse cx="119" cy="${268-lo}" rx="20" ry="12" fill="#fff" stroke="${O}" stroke-width="4"/>
+        <path d="M66 ${272+lo} h30 M104 ${272-lo} h30" stroke="#9aa7b3" stroke-width="2.5"/>`;
+  /* braços e maleta */
+  b += `<path d="M52 126 Q36 ${150-ao} 34 ${178-ao}" stroke="${O}" stroke-width="38" fill="none" stroke-linecap="round"/>
+        <path d="M52 126 Q36 ${150-ao} 34 ${178-ao}" stroke="#fff" stroke-width="30" fill="none" stroke-linecap="round"/>
+        <circle cx="34" cy="${186-ao}" r="11" fill="${SK}" stroke="${O}" stroke-width="3.5"/>
+        <path d="M168 ${196+ao} q0 -16 14 -16 q14 0 14 16" fill="none" stroke="#5a3a1c" stroke-width="5"/>
+        <rect x="152" y="${194+ao}" width="58" height="42" rx="8" fill="#9a6532" stroke="#4a2c12" stroke-width="4"/>
+        <rect x="172" y="${204+ao}" width="18" height="10" rx="3" fill="#ffd23f" stroke="#4a2c12" stroke-width="2.5"/>
+        <path d="M148 126 Q166 ${150+ao} 174 ${190+ao}" stroke="${O}" stroke-width="38" fill="none" stroke-linecap="round"/>
+        <path d="M148 126 Q166 ${150+ao} 174 ${190+ao}" stroke="#fff" stroke-width="30" fill="none" stroke-linecap="round"/>
+        <circle cx="176" cy="${198+ao}" r="11" fill="${SK}" stroke="${O}" stroke-width="3.5"/>`;
+  /* jaleco visto de costas */
+  b += `<path d="M50 112 Q100 94 150 112 L160 222 Q100 236 40 222 Z" fill="#fff" stroke="${O}" stroke-width="4.5" stroke-linejoin="round"/>
+        <path d="M100 124 V228" stroke="#c4d0db" stroke-width="3"/>
+        <path d="M66 200 Q100 210 134 200" stroke="#c4d0db" stroke-width="3" fill="none"/>
+        <g fill="#2b8fd6" stroke="#fff" stroke-width="2"><rect x="94" y="146" width="12" height="38" rx="3"/><rect x="81" y="159" width="38" height="12" rx="3"/></g>
+        <path d="M82 110 Q60 126 66 170" fill="none" stroke="#3a3a45" stroke-width="5" stroke-linecap="round"/>
+        <path d="M118 110 Q140 126 134 170" fill="none" stroke="#3a3a45" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="66" cy="175" r="8" fill="#c5ccd3" stroke="#3a3a45" stroke-width="3"/>
+        <path d="M80 108 Q100 124 120 108 L114 102 Q100 112 86 102Z" fill="#e9eef3" stroke="${O}" stroke-width="3"/>`;
+  /* cabeça de costas */
+  b += `<rect x="88" y="98" width="24" height="16" fill="${SK}" stroke="${O}" stroke-width="3"/>
+        <circle cx="56" cy="74" r="9" fill="${SK}" stroke="${O}" stroke-width="3.5"/><circle cx="144" cy="74" r="9" fill="${SK}" stroke="${O}" stroke-width="3.5"/>
+        <circle cx="100" cy="68" r="45" fill="#4a3426" stroke="${O}" stroke-width="4.5"/>
+        <path d="M66 46 Q100 24 134 46" stroke="#6b4c38" stroke-width="6" fill="none" stroke-linecap="round" opacity=".8"/>
+        <path d="M58 66 Q100 88 142 66" fill="none" stroke="#8f9aa5" stroke-width="8" stroke-linecap="round"/>
+        <rect x="93" y="76" width="14" height="10" rx="3" fill="#c5ccd3" stroke="#5c6772" stroke-width="2.5"/>
+        <path d="M76 92 q4 6 10 4 M114 96 q6 2 10 -4 M92 40 q8 6 16 0" stroke="#2c1d14" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  b += `</g>`;
+  return svg(240, 288, b);
+}
+
+/* ---------- Fezes ---------- */
+function poopSVG(){
+  const OL = '#32190a';
+  return svg(120, 110, `<defs>
+    <linearGradient id="p1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8d5a2a"/><stop offset="1" stop-color="#5e3513"/></linearGradient>
+    <linearGradient id="p2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a06a34"/><stop offset="1" stop-color="#6b3f19"/></linearGradient>
+    <linearGradient id="p3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b57b3f"/><stop offset="1" stop-color="#7a4a20"/></linearGradient></defs>
+    <ellipse cx="60" cy="88" rx="50" ry="20" fill="rgba(0,0,0,.22)"/>
+    <path d="M12 82 Q10 62 36 58 L84 58 Q110 62 108 82 Q106 100 60 102 Q14 100 12 82Z" fill="url(#p1)" stroke="${OL}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M24 60 Q22 42 44 38 L76 38 Q98 42 96 60 Q92 70 60 71 Q28 70 24 60Z" fill="url(#p2)" stroke="${OL}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M38 40 Q36 24 54 20 Q60 6 70 22 Q84 26 82 40 Q76 48 60 48 Q42 48 38 40Z" fill="url(#p3)" stroke="${OL}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M48 24 Q58 8 66 20" fill="none" stroke="${OL}" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M22 80 Q60 92 98 80 M30 60 Q60 68 90 60" fill="none" stroke="#4a2810" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+    <path d="M26 70 q8 -6 16 -2 M70 82 q10 -6 20 0 M46 90 q8 4 18 0" fill="none" stroke="#c99660" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+    <ellipse cx="46" cy="30" rx="6" ry="3" fill="#fff" opacity=".4" transform="rotate(-20 46 30)"/>
+    <ellipse cx="34" cy="50" rx="7" ry="3.4" fill="#fff" opacity=".35" transform="rotate(-15 34 50)"/>
+    <ellipse cx="22" cy="74" rx="6" ry="3.4" fill="#fff" opacity=".3" transform="rotate(-25 22 74)"/>`);
+}
+
+/* ---------- Veículos (vistos de cima; frente para cima) ---------- */
+function carSVG(col, taxi){
+  const K = '#1b1b22';
+  return svg(100, 200, `
+    <rect x="1" y="28" width="13" height="38" rx="4" fill="${K}"/><rect x="86" y="28" width="13" height="38" rx="4" fill="${K}"/>
+    <rect x="1" y="130" width="13" height="38" rx="4" fill="${K}"/><rect x="86" y="130" width="13" height="38" rx="4" fill="${K}"/>
+    <rect x="8" y="4" width="84" height="192" rx="32" fill="${col.c}" stroke="${K}" stroke-width="4"/>
+    <path d="M18 34 Q50 14 82 34 L82 58 L18 58Z" fill="${col.l}" opacity=".5"/>
+    <path d="M20 60 Q50 52 80 60 L74 94 L26 94 Z" fill="#bfe9ff" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M30 66 l10 -3 l-8 22z" fill="#fff" opacity=".5"/>
+    <rect x="22" y="94" width="56" height="52" rx="10" fill="${col.d}" stroke="${K}" stroke-width="3"/>
+    <rect x="28" y="100" width="44" height="40" rx="7" fill="${col.c}" opacity=".85"/>
+    <path d="M26 148 L74 148 L80 172 Q50 180 20 172 Z" fill="#9fd0ea" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>
+    <ellipse cx="5" cy="68" rx="6" ry="4" fill="${col.c}" stroke="${K}" stroke-width="2.5"/><ellipse cx="95" cy="68" rx="6" ry="4" fill="${col.c}" stroke="${K}" stroke-width="2.5"/>
+    <ellipse cx="24" cy="12" rx="9" ry="4.5" fill="#fff6c2" stroke="${K}" stroke-width="2.5"/><ellipse cx="76" cy="12" rx="9" ry="4.5" fill="#fff6c2" stroke="${K}" stroke-width="2.5"/>
+    <rect x="14" y="186" width="18" height="6" rx="3" fill="#ff3b30" stroke="${K}" stroke-width="2"/><rect x="68" y="186" width="18" height="6" rx="3" fill="#ff3b30" stroke="${K}" stroke-width="2"/>
+    ${taxi ? `<rect x="36" y="112" width="28" height="14" rx="3" fill="#fff" stroke="${K}" stroke-width="2.5"/><text x="50" y="123" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="10" fill="#111">TÁXI</text>` : ''}`);
+}
+function vanSVG(col){
+  const K = '#1b1b22';
+  return svg(104, 232, `
+    <rect x="1" y="34" width="13" height="42" rx="4" fill="${K}"/><rect x="90" y="34" width="13" height="42" rx="4" fill="${K}"/>
+    <rect x="1" y="160" width="13" height="42" rx="4" fill="${K}"/><rect x="90" y="160" width="13" height="42" rx="4" fill="${K}"/>
+    <rect x="8" y="4" width="88" height="224" rx="22" fill="${col.c}" stroke="${K}" stroke-width="4"/>
+    <path d="M16 28 Q52 12 88 28 L88 56 L16 56Z" fill="${col.l}" opacity=".5"/>
+    <path d="M18 58 Q52 50 86 58 L82 92 L22 92 Z" fill="#bfe9ff" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="18" y="98" width="68" height="116" rx="8" fill="${col.d}" stroke="${K}" stroke-width="3"/>
+    <path d="M22 118 H82 M22 140 H82 M22 162 H82 M22 184 H82" stroke="${col.c}" stroke-width="3" opacity=".8"/>
+    <rect x="24" y="104" width="56" height="8" rx="3" fill="${col.l}" opacity=".5"/>
+    <ellipse cx="5" cy="62" rx="6" ry="4" fill="${col.c}" stroke="${K}" stroke-width="2.5"/><ellipse cx="99" cy="62" rx="6" ry="4" fill="${col.c}" stroke="${K}" stroke-width="2.5"/>
+    <ellipse cx="26" cy="12" rx="9" ry="4.5" fill="#fff6c2" stroke="${K}" stroke-width="2.5"/><ellipse cx="78" cy="12" rx="9" ry="4.5" fill="#fff6c2" stroke="${K}" stroke-width="2.5"/>
+    <rect x="16" y="218" width="18" height="6" rx="3" fill="#ff3b30" stroke="${K}" stroke-width="2"/><rect x="70" y="218" width="18" height="6" rx="3" fill="#ff3b30" stroke="${K}" stroke-width="2"/>`);
+}
+function motoSVG(m){
+  const K = '#1b1b22';
+  return svg(60, 140, `
+    <rect x="24" y="4" width="12" height="36" rx="5" fill="${K}"/>
+    <rect x="23" y="100" width="14" height="36" rx="5" fill="${K}"/>
+    <rect x="26" y="26" width="8" height="26" rx="3" fill="#8f98a3" stroke="${K}" stroke-width="2"/>
+    <ellipse cx="30" cy="66" rx="13" ry="24" fill="${m.body}" stroke="${K}" stroke-width="3"/>
+    <rect x="22" y="94" width="16" height="14" rx="4" fill="${m.body}" stroke="${K}" stroke-width="3"/>
+    <path d="M6 48 H54" stroke="${K}" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="5" cy="48" r="3.5" fill="#333"/><circle cx="55" cy="48" r="3.5" fill="#333"/>
+    <ellipse cx="30" cy="38" rx="6" ry="3.5" fill="#fff6c2" stroke="${K}" stroke-width="2"/>
+    <path d="M12 82 Q8 62 8 50" stroke="${K}" stroke-width="12" fill="none" stroke-linecap="round"/>
+    <path d="M12 82 Q8 62 8 50" stroke="${m.jacket}" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <path d="M48 82 Q52 62 52 50" stroke="${K}" stroke-width="12" fill="none" stroke-linecap="round"/>
+    <path d="M48 82 Q52 62 52 50" stroke="${m.jacket}" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <ellipse cx="30" cy="84" rx="21" ry="13" fill="${m.jacket}" stroke="${K}" stroke-width="3"/>
+    <path d="M18 80 Q30 88 42 80" stroke="rgba(255,255,255,.4)" stroke-width="3" fill="none"/>
+    <circle cx="30" cy="68" r="14" fill="${m.helmet}" stroke="${K}" stroke-width="3"/>
+    <path d="M22 62 Q30 56 38 62" stroke="rgba(255,255,255,.6)" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <rect x="26" y="74" width="8" height="6" rx="2" fill="#222" opacity=".35"/>
+    <rect x="26" y="124" width="8" height="5" rx="2" fill="#ff3b30"/>`);
+}
+
+/* ---------- Ilustração da vitória: o agarrão ---------- */
+function winSVG(){
+  const OL = '#5b3314', O = DK;
+  const pts = [];
+  for(let i=0;i<56;i++){ const a = i*Math.PI/28, r = i%2 ? 150 : 340; pts.push((260+Math.cos(a)*r).toFixed(1)+','+(190+Math.sin(a)*r).toFixed(1)); }
+  const spiral = (x,y) => `<circle cx="${x}" cy="${y}" r="18" fill="#fff" stroke="${OL}" stroke-width="4"/><path d="M${x-11} ${y} A11 11 0 0 1 ${x+11} ${y} A7.5 7.5 0 0 1 ${x-4} ${y} A4 4 0 0 1 ${x+4} ${y}" fill="none" stroke="#1d120c" stroke-width="3" stroke-linecap="round"/>`;
+  let b = `<defs><radialGradient id="bgw" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#fff6c8"/><stop offset="1" stop-color="#ffd35c"/></radialGradient>
+    <linearGradient id="dg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eeb056"/><stop offset="1" stop-color="#cf8636"/></linearGradient></defs>
+    <rect width="520" height="380" fill="url(#bgw)"/>
+    <polygon points="${pts.join(' ')}" fill="#ffb347" opacity=".55"/>`;
+  /* nuvem de poeira */
+  const cl = [[70,338,52],[140,352,58],[226,350,62],[316,352,58],[396,340,54],[460,338,42],[120,300,34],[430,300,32]];
+  b += cl.map(c => `<circle cx="${c[0]}" cy="${c[1]}" r="${c[2]}" fill="none" stroke="#b9bccb" stroke-width="10"/>`).join('')
+     + cl.map(c => `<circle cx="${c[0]}" cy="${c[1]}" r="${c[2]}" fill="#f6f6fa"/>`).join('')
+     + `<circle cx="226" cy="338" r="30" fill="#fff" opacity=".7"/>`;
+  /* pernas do médico (uma levantada, tackle) */
+  b += `<path d="M322 285 Q350 310 372 338" stroke="${O}" stroke-width="44" fill="none" stroke-linecap="round"/>
+        <path d="M322 285 Q350 310 372 338" stroke="${TEAL}" stroke-width="36" fill="none" stroke-linecap="round"/>
+        <ellipse cx="384" cy="346" rx="30" ry="15" fill="#fff" stroke="${O}" stroke-width="5" transform="rotate(25 384 346)"/>
+        <path d="M298 290 Q280 320 268 346" stroke="${O}" stroke-width="44" fill="none" stroke-linecap="round"/>
+        <path d="M298 290 Q280 320 268 346" stroke="${TEAL}" stroke-width="36" fill="none" stroke-linecap="round"/>
+        <ellipse cx="258" cy="352" rx="30" ry="15" fill="#fff" stroke="${O}" stroke-width="5" transform="rotate(-15 258 352)"/>`;
+  /* tronco do médico */
+  b += `<path d="M262 190 Q330 150 400 190 L410 300 Q330 322 252 300 Z" fill="#fff" stroke="${O}" stroke-width="6" stroke-linejoin="round"/>
+        <path d="M312 170 L332 236 L352 170Z" fill="${TEAL}" stroke="${O}" stroke-width="4"/>
+        <path d="M288 178 Q268 230 296 262" fill="none" stroke="#3a3a45" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="298" cy="268" r="11" fill="#c5ccd3" stroke="#3a3a45" stroke-width="4"/>
+        <path d="M372 210 v34 M355 227 h34" stroke="#2b8fd6" stroke-width="9" stroke-linecap="round"/>`;
+  /* cachorro esmagado no abraço */
+  b += `<path d="M170 282 Q120 280 108 244" stroke="${OL}" stroke-width="22" fill="none" stroke-linecap="round"/>
+        <path d="M170 282 Q120 280 108 244" stroke="#d98f3d" stroke-width="13" fill="none" stroke-linecap="round"/>
+        <ellipse cx="190" cy="320" rx="22" ry="30" transform="rotate(20 190 320)" fill="#c98238" stroke="${OL}" stroke-width="5"/>
+        <ellipse cx="190" cy="342" rx="22" ry="12" fill="#f6dfb2" stroke="${OL}" stroke-width="4" transform="rotate(20 190 342)"/>
+        <ellipse cx="238" cy="326" rx="22" ry="28" transform="rotate(-18 238 326)" fill="#c98238" stroke="${OL}" stroke-width="5"/>
+        <ellipse cx="234" cy="346" rx="22" ry="12" fill="#f6dfb2" stroke="${OL}" stroke-width="4" transform="rotate(-18 234 346)"/>
+        <ellipse cx="214" cy="250" rx="56" ry="76" fill="url(#dg)" stroke="${OL}" stroke-width="6"/>
+        <ellipse cx="214" cy="262" rx="30" ry="48" fill="#f6dfb2" opacity=".85"/>
+        <ellipse cx="150" cy="212" rx="14" ry="26" transform="rotate(55 150 212)" fill="#c98238" stroke="${OL}" stroke-width="5"/>
+        <ellipse cx="282" cy="200" rx="14" ry="26" transform="rotate(-55 282 200)" fill="#c98238" stroke="${OL}" stroke-width="5"/>
+        <ellipse cx="128" cy="96" rx="20" ry="40" transform="rotate(-62 128 96)" fill="#a8631f" stroke="${OL}" stroke-width="5"/>
+        <ellipse cx="302" cy="86" rx="20" ry="40" transform="rotate(62 302 86)" fill="#a8631f" stroke="${OL}" stroke-width="5"/>
+        <g transform="rotate(-8 214 130)">
+          <circle cx="214" cy="130" r="58" fill="url(#dg)" stroke="${OL}" stroke-width="6"/>
+          <ellipse cx="214" cy="154" rx="32" ry="25" fill="#f6dfb2" stroke="${OL}" stroke-width="4"/>
+          ${spiral(190,120)}${spiral(238,120)}
+          <path d="M176 100 Q190 90 204 94 M252 100 Q238 90 224 94" stroke="${OL}" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <ellipse cx="214" cy="143" rx="11" ry="8" fill="#2a1a14"/>
+          <path d="M196 162 Q214 184 232 162 Z" fill="#7a1f2b" stroke="#3a0f14" stroke-width="3.5" stroke-linejoin="round"/>
+          <path d="M226 168 Q238 200 222 208 Q212 196 220 170Z" fill="#ff7d95" stroke="#b3304f" stroke-width="3"/>
+        </g>
+        ${dropSVG(138,150,1.5)}${dropSVG(292,160,1.3)}${dropSVG(160,60,1.1)}
+        <path d="M168 232 l16 8 l-16 8 M168 256 l16 8 l-16 8 M262 232 l-16 8 l16 8 M262 256 l-16 8 l16 8" stroke="${OL}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  /* braços do médico abraçando com força */
+  b += `<path d="M376 196 Q310 176 176 232" stroke="${O}" stroke-width="46" fill="none" stroke-linecap="round"/>
+        <path d="M376 196 Q310 176 176 232" stroke="#fff" stroke-width="37" fill="none" stroke-linecap="round"/>
+        <path d="M382 246 Q310 262 180 262" stroke="${O}" stroke-width="46" fill="none" stroke-linecap="round"/>
+        <path d="M382 246 Q310 262 180 262" stroke="#fff" stroke-width="37" fill="none" stroke-linecap="round"/>
+        <circle cx="170" cy="232" r="17" fill="${SK}" stroke="${O}" stroke-width="5"/>
+        <circle cx="172" cy="262" r="17" fill="${SK}" stroke="${O}" stroke-width="5"/>
+        <path d="M160 226 v12 M166 224 v14 M160 256 v12 M166 254 v14" stroke="${O}" stroke-width="3" stroke-linecap="round"/>`;
+  /* cabeça do médico: raiva e determinação */
+  b += `<rect x="322" y="124" width="36" height="34" fill="${SK}" stroke="${O}" stroke-width="4"/>
+        <circle cx="288" cy="100" r="11" fill="${SK}" stroke="${O}" stroke-width="4"/><circle cx="392" cy="100" r="11" fill="${SK}" stroke="${O}" stroke-width="4"/>
+        <circle cx="340" cy="94" r="54" fill="${SK}" stroke="${O}" stroke-width="6"/>
+        <path d="M288 82 Q288 36 340 36 Q392 36 392 82 Q372 60 340 62 Q308 60 288 82Z" fill="${HAIR}" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M290 70 Q340 52 392 70" fill="none" stroke="#8f9aa5" stroke-width="8" stroke-linecap="round"/>
+        <g transform="rotate(-24 322 50)"><circle cx="322" cy="50" r="18" fill="#dfe7ee" stroke="#5c6772" stroke-width="5"/><circle cx="322" cy="50" r="11" fill="#fff" opacity=".75"/></g>
+        <path d="M304 84 L332 98" stroke="${HAIR}" stroke-width="8" stroke-linecap="round"/>
+        <path d="M376 84 L348 98" stroke="${HAIR}" stroke-width="8" stroke-linecap="round"/>
+        <ellipse cx="320" cy="104" rx="10" ry="11" fill="#fff" stroke="${O}" stroke-width="3.5"/><ellipse cx="360" cy="104" rx="10" ry="11" fill="#fff" stroke="${O}" stroke-width="3.5"/>
+        <circle cx="316" cy="107" r="5.5" fill="#2b1b12"/><circle cx="356" cy="107" r="5.5" fill="#2b1b12"/>
+        <circle cx="305" cy="124" r="9" fill="#ff7a6b" opacity=".65"/><circle cx="375" cy="124" r="9" fill="#ff7a6b" opacity=".65"/>
+        <path d="M312 130 Q340 124 368 130 L362 148 Q340 156 318 148 Z" fill="#fff" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M324 128 v24 M334 127 v26 M346 127 v26 M356 128 v24 M314 139 H366" stroke="${O}" stroke-width="2.5"/>
+        <g stroke="#e63946" stroke-width="5" fill="none" stroke-linecap="round"><path d="M392 52 q10 4 12 14 M392 52 q4 10 14 12 M418 52 q-10 4 -12 14 M418 52 q-4 10 -14 12"/></g>
+        ${dropSVG(400,128,1.1)}`;
+  /* efeitos de impacto */
+  b += starSVG(160,38,16) + starSVG(214,22,13) + starSVG(262,40,15);
+  b += `<g stroke="#e63946" stroke-width="6" stroke-linecap="round"><path d="M440 150 h50 M446 184 h56 M436 216 h46"/><path d="M30 190 h-24 M40 224 h-34"/></g>`;
+  const burst = []; for(let i=0;i<24;i++){ const a=i*Math.PI/12, r=i%2?34:62; burst.push((92+Math.cos(a)*r).toFixed(1)+','+(70+Math.sin(a)*r*.8).toFixed(1)); }
+  b += `<polygon points="${burst.join(' ')}" fill="#ffd23f" stroke="#e63946" stroke-width="6" stroke-linejoin="round"/>
+        <text x="92" y="82" text-anchor="middle" font-family="Impact,Arial Black,Arial,sans-serif" font-weight="900" font-size="34" fill="#e63946" stroke="#fff" stroke-width="1.5" transform="rotate(-8 92 70)">POW!</text>`;
+  return svg(520, 380, b);
+}
+
+/* ---------- Carga das imagens ---------- */
+const IMG = {};
+IMG.dog      = [0,1,2,3].map(p => mkImg(dogSVG(p)));
+IMG.docBack  = [0,1,2,3].map(p => mkImg(docBackSVG(p)));
+IMG.docFront = mkImg(docFrontSVG());
+IMG.poop     = mkImg(poopSVG());
+const CAR_COLS = [
+  {c:'#e63946',d:'#a4161a',l:'#ff8a92'}, {c:'#1d6fd1',d:'#12478a',l:'#7fb6f5'}, {c:'#f2f2f2',d:'#c9ced6',l:'#ffffff'},
+  {c:'#2a9d5b',d:'#17653a',l:'#7fd9a3'}, {c:'#7d8597',d:'#4f5666',l:'#c1c7d4'}, {c:'#8e44ad',d:'#5b2a73',l:'#c39bd9'}
+];
+const VAN_COLS = [
+  {c:'#f4f4f4',d:'#c9ced6',l:'#ffffff'}, {c:'#ff8a1f',d:'#b85a00',l:'#ffc27a'}, {c:'#1d6fd1',d:'#12478a',l:'#7fb6f5'}
+];
+const MOTO_COLS = [
+  {body:'#e63946',jacket:'#2b2d42',helmet:'#ffd23f'}, {body:'#1d6fd1',jacket:'#e63946',helmet:'#f2f2f2'},
+  {body:'#222',jacket:'#2a9d5b',helmet:'#ff8a1f'}, {body:'#ffd23f',jacket:'#1d6fd1',helmet:'#e63946'}
+];
+const VEH = {
+  car:  CAR_COLS.map(c => mkImg(carSVG(c, false))).concat([mkImg(carSVG({c:'#ffc233',d:'#c98f00',l:'#ffe699'}, true))]),
+  van:  VAN_COLS.map(c => mkImg(vanSVG(c))),
+  moto: MOTO_COLS.map(m => mkImg(motoSVG(m)))
+};
+const VSPEC = { // tamanho de desenho e meia-caixa de colisão
+  car:  { w: 80,  h: 160, hw: 36, hh: 74 },
+  van:  { w: 86,  h: 192, hw: 38, hh: 90 },
+  moto: { w: 44,  h: 103, hw: 15, hh: 44 }
+};
+
+/* imagens do HTML (menu, vitória, derrota) */
+document.getElementById('imgDoc').src  = dataURL(docFrontSVG());
+document.getElementById('imgDog').src  = dataURL(dogSVG(1));
+document.getElementById('imgWin').src  = dataURL(winSVG());
+document.getElementById('imgLose').src = dataURL(docFrontSVG());
+
+/* ============================================================
+   CONFIGURAÇÃO / TELA CHEIA
+   ============================================================ */
+const cv = document.getElementById('game');
+const ctx = cv.getContext('2d');
+
+const ROAD_W = 480, SIDEWALK = 60, DOG_Y = 140, HH = 210, LW = 170;
+const LANES = [-180, -60, 60, 180];
+const MAX_LIVES = 3, SLIP_T = 0.8, INTRO_FRONT = 0.9, INTRO_TURN = 0.4, INTRO = 1.5;
+const WALLS = ['#f4d35e','#ee6c4d','#7bdff2','#b8f2e6','#ffb5a7','#cdb4db','#a8e6cf','#ffd6a5','#f7a8c4'];
+const ROOFS = ['#c1440e','#b5532a','#a63d1f','#d2691e','#9c4221'];
+
+let W = 1200, H = 760, SC = 1, CX = 600, RL = 360, RR = 840, PLMIN = 388, PLMAX = 812, PSY = 640, PEY = DOG_Y + 190;
+let vignette = null;
+function layout(){
+  const vw = window.innerWidth, vh = window.innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+  SC = Math.min(vh/760, vw/640);
+  W = vw/SC; H = vh/SC; CX = W/2;
+  RL = CX - ROAD_W/2; RR = CX + ROAD_W/2;
+  PLMIN = RL + 30; PLMAX = RR - 30;
+  PSY = H - 120; PEY = DOG_Y + 190;
+  cv.width = Math.round(vw*dpr); cv.height = Math.round(vh*dpr);
+  ctx.setTransform(dpr*SC, 0, 0, dpr*SC, 0, 0);
+  vignette = null;
+}
+window.addEventListener('resize', layout);
+
+function isFS(){ return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+function toggleFS(){
+  try{
+    const el = document.documentElement;
+    if(isFS()){ (document.exitFullscreen || document.webkitExitFullscreen).call(document); }
+    else { const p = (el.requestFullscreen || el.webkitRequestFullscreen).call(el); if(p && p.catch) p.catch(()=>{}); }
+  }catch(e){}
+}
+document.getElementById('fsbtn').addEventListener('click', e => { e.currentTarget.blur(); toggleFS(); });
+let triedFS = false;
+
+/* ============================================================
+   UTILIDADES
+   ============================================================ */
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+const rand = (a,b) => a + Math.random()*(b-a);
+const randi = (a,b) => Math.floor(rand(a, b+1));
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+const fmt = s => { s = Math.floor(s); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); };
+function hash(n){
+  n = (n ^ 61) ^ (n >>> 16); n = n + (n << 3); n = n ^ (n >>> 4);
+  n = Math.imul(n, 0x27d4eb2d); n = n ^ (n >>> 15);
+  return (n >>> 0) / 4294967295;
+}
+function ell(x,y,rx,ry,fill,stroke,lw,rot){
+  ctx.beginPath(); ctx.ellipse(x,y,rx,ry,rot||0,0,Math.PI*2);
+  if(fill){ ctx.fillStyle = fill; ctx.fill(); }
+  if(stroke){ ctx.strokeStyle = stroke; ctx.lineWidth = lw||2; ctx.stroke(); }
+}
+function rrect(x,y,w,h,r,fill,stroke,lw){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+  if(fill){ ctx.fillStyle = fill; ctx.fill(); }
+  if(stroke){ ctx.strokeStyle = stroke; ctx.lineWidth = lw||2; ctx.stroke(); }
+}
+function line(x1,y1,x2,y2){ ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); }
+function star(cx,cy,r,rot,fill){
+  ctx.beginPath();
+  for(let i=0;i<10;i++){
+    const a = rot + i*Math.PI/5 - Math.PI/2, rr = i%2 ? r*0.45 : r;
+    const x = cx + Math.cos(a)*rr, y = cy + Math.sin(a)*rr;
+    i ? ctx.lineTo(x,y) : ctx.moveTo(x,y);
+  }
+  ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+  ctx.strokeStyle = '#8a6d00'; ctx.lineWidth = 2; ctx.stroke();
+}
+function heart(x,y,s,on){
+  ctx.save(); ctx.translate(x,y); ctx.scale(s,s);
+  ctx.beginPath(); ctx.moveTo(0,0.9);
+  ctx.bezierCurveTo(-1.25,0.1,-0.95,-0.95,0,-0.35);
+  ctx.bezierCurveTo(0.95,-0.95,1.25,0.1,0,0.9); ctx.closePath();
+  ctx.fillStyle = on ? '#ff4d6d' : '#4a4a58'; ctx.fill();
+  ctx.lineWidth = 0.14; ctx.strokeStyle = on ? '#fff' : '#22222c'; ctx.stroke();
+  ctx.restore();
+}
+function sprite(img, cx, cy, w, h){ if(ready(img)) ctx.drawImage(img, cx - w/2, cy - h/2, w, h); }
+
+/* ============================================================
+   ÁUDIO
+   ============================================================ */
+let AC = null;
+function initAudio(){ try{ AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if(AC.state === 'suspended') AC.resume(); }catch(e){ AC = null; } }
+function tone(f,d,type,v,to,delay){
+  if(!AC) return;
+  const t = AC.currentTime + (delay||0), o = AC.createOscillator(), g = AC.createGain();
+  o.type = type||'sine'; o.frequency.setValueAtTime(f,t);
+  if(to) o.frequency.exponentialRampToValueAtTime(to,t+d);
+  g.gain.setValueAtTime(v||.12,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+  o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+d+.03);
+}
+function sfx(name){
+  if(!AC) return;
+  switch(name){
+    case 'plop':  tone(320,.12,'sine',.1,110); break;
+    case 'dodge': tone(620,.09,'triangle',.07,960); break;
+    case 'slip':  tone(520,.5,'sawtooth',.1,90); tone(140,.25,'square',.08,60,.05); break;
+    case 'honk':  tone(360,.22,'square',.07); tone(450,.22,'square',.07); break;
+    case 'turn':  tone(300,.18,'triangle',.1,700); break;
+    case 'pow':   tone(160,.3,'square',.16,40); tone(900,.12,'sawtooth',.1,120); break;
+    case 'win':   [523,659,784,1047].forEach((f,i) => tone(f,.25,'triangle',.12,null,i*.13)); break;
+    case 'lose':  [392,330,262,196].forEach((f,i) => tone(f,.3,'sawtooth',.09,null,i*.18)); break;
+  }
+}
+
+/* ============================================================
+   ESTADO
+   ============================================================ */
+let state = 'menu';   // 'menu' | 'play' | 'over'
+let G = null;
+
+function reset(){
+  G = {
+    t: 0, scroll: 0, speed: 0, introT: 0,
+    progress: 0, shown: 0, lives: MAX_LIVES, time: 0, dodged: 0, slips: 0,
+    spawn: 1.0, vspawn: 2.0, shake: 0, result: null, endDelay: 0,
+    phase: null, tk: 0, tx0: 0, ty0: 0, cloud: false, scale: 1, turned: false, bubble: 0,
+    dog: { x: CX, y: DOG_Y, tx: CX, vx: 0, timer: 0.5, squat: 0 },
+    pl:  { x: CX, y: PSY, vx: 0, slip: 0, inv: 0 },
+    poops: [], vehicles: [], particles: [], floats: []
+  };
+}
+
+/* ---------- Entrada ---------- */
+const keys = { l:false, r:false, tl:false, tr:false };
+window.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if(k==='a' || k==='arrowleft'){ keys.l = true; e.preventDefault(); }
+  if(k==='d' || k==='arrowright'){ keys.r = true; e.preventDefault(); }
+  if(k==='f'){ toggleFS(); }
+  if((k==='enter' || k===' ') && state!=='play'){ e.preventDefault(); start(); }
+});
+window.addEventListener('keyup', e => {
+  const k = e.key.toLowerCase();
+  if(k==='a' || k==='arrowleft') keys.l = false;
+  if(k==='d' || k==='arrowright') keys.r = false;
+});
+window.addEventListener('blur', () => { keys.l = keys.r = keys.tl = keys.tr = false; });
+let pointerDown = false;
+function pointerSide(e){ const x = e.clientX / window.innerWidth; keys.tl = x < 0.5; keys.tr = x >= 0.5; }
+cv.addEventListener('pointerdown', e => { pointerDown = true; pointerSide(e); });
+cv.addEventListener('pointermove', e => { if(pointerDown) pointerSide(e); });
+const pointerEnd = () => { pointerDown = false; keys.tl = keys.tr = false; };
+window.addEventListener('pointerup', pointerEnd);
+window.addEventListener('pointercancel', pointerEnd);
+
+/* ---------- Telas ---------- */
+const $ = id => document.getElementById(id);
+function showOverlay(id){ ['menu','win','lose'].forEach(n => $(n).classList.toggle('hidden', n !== id)); }
+function hideOverlays(){ ['menu','win','lose'].forEach(n => $(n).classList.add('hidden')); }
+
+function start(){
+  if(state === 'play') return;
+  initAudio();
+  if(!triedFS && !isFS()){ triedFS = true; toggleFS(); }
+  reset();
+  state = 'play';
+  hideOverlays();
+  keys.tl = keys.tr = false;
+}
+function finish(){
+  state = 'over';
+  const g = G;
+  if(g.result === 'win'){
+    $('wDodged').textContent = g.dodged; $('wTime').textContent = fmt(g.time); $('wSlips').textContent = g.slips;
+    showOverlay('win'); sfx('win');
+    const cols = ['#ff4d6d','#ffd23f','#4dabf7','#51cf66','#ff922b','#cc5de8'];
+    for(let i=0;i<110;i++){
+      g.particles.push({ x: rand(0,W), y: rand(-80,-5), vx: rand(-40,40), vy: rand(60,220),
+        life: rand(2.5,4.5), max: 4.5, color: cols[i%cols.length], size: rand(5,10), grav: 40, rect: true, rot: rand(0,6) });
+    }
+  } else {
+    $('lDodged').textContent = g.dodged; $('lTime').textContent = fmt(g.time);
+    showOverlay('lose'); sfx('lose');
+  }
+}
+$('btnStart').addEventListener('click', start);
+$('btnWin').addEventListener('click', start);
+$('btnLose').addEventListener('click', start);
+
+/* ============================================================
+   LÓGICA
+   ============================================================ */
+function spawnPoops(){
+  const g = G, d = g.dog, minX = RL + 26, maxX = RR - 26;
+  g.poops.push({ x: clamp(d.x + rand(-4,4), minX, maxX), y: d.y + 62, born: 0, counted: false, hit: false, seed: rand(0,6) });
+  if(g.progress > 0.25 && Math.random() < 0.2){
+    g.poops.push({ x: clamp(d.x + (d.x < CX ? 52 : -52), minX, maxX), y: d.y + 66, born: -0.08, counted: false, hit: false, seed: rand(0,6) });
+  }
+  d.squat = 0.2; sfx('plop');
+}
+
+function spawnVehicle(){
+  const g = G;
+  for(let tries=0; tries<6; tries++){
+    const lane = randi(0,3);
+    if(g.vehicles.some(v => v.lane === lane && v.y < 260)) continue;
+    const r = Math.random();
+    const type = r < 0.5 ? 'car' : (r < 0.7 ? 'van' : 'moto');
+    const spec = VSPEC[type];
+    const oncoming = lane < 2;
+    g.vehicles.push({
+      lane, type, spec, img: pick(VEH[type]), oncoming,
+      x: CX + LANES[lane] + (type === 'moto' ? rand(-26,26) : 0),
+      bx: 0, y: -spec.h/2 - 20,
+      vg: oncoming ? rand(160,260) : rand(80,140),
+      seed: rand(0,6), hit: false
+    });
+    const v = g.vehicles[g.vehicles.length-1]; v.bx = v.x;
+    return;
+  }
+}
+
+function hurt(p, sd, label, color, sx, sy){
+  const g = G;
+  g.lives--; g.slips++;
+  g.progress = clamp(g.progress - 0.14, 0, 1);
+  p.slip = SLIP_T; p.inv = 1.6; p.vx = sd * 230;
+  g.shake = 0.4;
+  g.floats.push({ x: p.x, y: p.y - 80, text: label, life: 1.1, max: 1.1, color: color, size: 30 });
+  for(let i=0;i<16;i++){
+    const a = rand(0, Math.PI*2), sp = rand(80,260);
+    g.particles.push({ x: sx, y: sy, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp - 60, life: rand(.5,.9), max: .9,
+      color: label === 'BATEU!' ? (i%2 ? '#ffd23f' : '#fff') : (i%2 ? '#7b4a21' : '#9a6330'), size: rand(3,8), grav: 500 });
+  }
+  if(g.lives <= 0){ g.result = 'lose'; g.endDelay = 1.1; }
+}
+
+function update(dt){
+  const g = G;
+  g.t += dt;
+  const playing = state === 'play';
+  const d = g.dog, p = g.pl;
+  if(playing) g.introT += dt;
+  const live = playing && g.introT >= INTRO && g.result === null;   // jogo valendo
+  const tackle = g.phase === 'tackle';
+
+  /* viragem do médico */
+  if(playing && !g.turned && g.introT >= INTRO_FRONT){ g.turned = true; sfx('turn'); }
+
+  /* velocidade da rua */
+  const target = playing ? (g.introT < INTRO ? 120 : 230 + 90*g.progress) : (state === 'menu' ? 120 : 0);
+  g.speed += (target - g.speed) * Math.min(1, 4*dt);
+  g.scroll += g.speed * dt;
+  if(playing) g.time += (g.introT >= INTRO && g.result === null) ? dt : 0;
+
+  if(live){
+    g.progress = clamp(g.progress + 0.005*dt, 0, 1);
+    g.spawn -= dt;
+    if(g.spawn <= 0){ spawnPoops(); g.spawn = rand(0.75, 1.15) * (1 - 0.1*g.progress); }
+  }
+  /* trânsito (também aparece no menu, só de enfeite) */
+  if(live || state === 'menu'){
+    g.vspawn -= dt;
+    if(g.vspawn <= 0){ spawnVehicle(); g.vspawn = rand(1.4, 2.4); }
+  }
+  for(const v of g.vehicles){
+    const sp = v.oncoming ? g.speed + v.vg : g.speed - v.vg;
+    v.y += sp * dt;
+    v.x = v.type === 'moto' ? v.bx + Math.sin(g.t*3 + v.seed)*22 : v.bx;
+  }
+  g.vehicles = g.vehicles.filter(v => v.y < H + 240 && !(v.y < -400));
+
+  /* cachorro assustado */
+  if(!tackle){
+    d.timer -= dt;
+    if(d.timer <= 0){
+      const aim = live && Math.random() < (0.5 - 0.2*g.progress);
+      d.tx = aim ? p.x + rand(-45,45) : rand(RL+50, RR-50);
+      d.tx = clamp(d.tx, RL+46, RR-46);
+      d.timer = rand(0.6, 1.3);
+    }
+    const mv = clamp(d.tx - d.x, -165*dt, 165*dt);
+    d.x += mv;
+    d.vx += (mv/Math.max(dt,0.0001) - d.vx) * 0.25;
+  }
+  d.squat = Math.max(0, d.squat - dt);
+
+  /* médico */
+  if(p.slip > 0) p.slip = Math.max(0, p.slip - dt);
+  if(p.inv > 0)  p.inv  = Math.max(0, p.inv - dt);
+  g.shown += (g.progress - g.shown) * Math.min(1, 5*dt);
+
+  if(tackle){
+    g.tk += dt;
+    const k = clamp(g.tk/0.55, 0, 1), e = k*k;
+    p.x = lerp(g.tx0, d.x, e);
+    p.y = lerp(g.ty0, d.y + 40, e);
+    g.scale = 1 + 0.5*Math.sin(k*Math.PI);
+    if(g.tk >= 0.55 && !g.cloud){
+      g.cloud = true; g.shake = 0.8; sfx('pow');
+      g.floats.push({ x: d.x, y: d.y - 70, text: 'POW!', life: 1.5, max: 1.5, color: '#ffd23f', size: 64 });
+      for(let i=0;i<40;i++){
+        const a = rand(0, Math.PI*2), sp = rand(80,320);
+        g.particles.push({ x: d.x, y: d.y + 40, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp, life: rand(.6,1.2), max: 1.2,
+          color: i%3 === 0 ? '#ffd23f' : '#f4f4f8', size: rand(5,12), grav: 80 });
+      }
+    }
+    if(g.tk >= 2.1 && state === 'play') finish();
+  } else {
+    if(state === 'menu'){
+      p.x = CX; p.vx = 0;
+    } else {
+      let dir = 0;
+      if(live) dir = ((keys.r||keys.tr)?1:0) - ((keys.l||keys.tl)?1:0);
+      if(p.slip > 0) p.vx *= Math.pow(0.05, dt);
+      else p.vx += (dir*400 - p.vx) * Math.min(1, 14*dt);
+      p.x += p.vx * dt;
+      if(p.x < PLMIN){ p.x = PLMIN; p.vx = Math.max(0,p.vx); }
+      if(p.x > PLMAX){ p.x = PLMAX; p.vx = Math.min(0,p.vx); }
+    }
+    p.y = lerp(PSY, PEY, clamp(g.shown,0,1));
+  }
+
+  /* fezes */
+  for(const q of g.poops){ q.y += g.speed * dt; q.born += dt; }
+
+  if(live){
+    /* colisão com fezes e veículos */
+    if(p.inv <= 0){
+      for(const q of g.poops){
+        if(q.hit || q.born < 0) continue;
+        const dx = (q.x - p.x)/(40*0.9), dy = (q.y - p.y)/(52*0.9);
+        if(dx*dx + dy*dy < 1){
+          q.hit = true; sfx('slip');
+          hurt(p, p.x >= q.x ? 1 : -1, 'ESCORREGOU!', '#ff5a5f', q.x, q.y);
+          break;
+        }
+      }
+    }
+    if(p.inv <= 0 && g.result === null){
+      for(const v of g.vehicles){
+        const dx = Math.abs(v.x - p.x), dy = Math.abs(v.y - p.y);
+        if(dx < (v.spec.hw + 24)*0.9 && dy < (v.spec.hh + 44)*0.9){
+          v.hit = true; sfx('slip'); sfx('honk');
+          hurt(p, p.x >= v.x ? 1 : -1, 'BATEU!', '#ffb347', (p.x+v.x)/2, p.y);
+          break;
+        }
+      }
+    }
+    /* desvios contados */
+    if(g.result === null){
+      for(const q of g.poops){
+        if(q.hit || q.counted || q.born < 0) continue;
+        if(q.y > p.y + 52){
+          q.counted = true; g.dodged++;
+          g.progress = clamp(g.progress + 0.016, 0, 1);
+          sfx('dodge');
+          g.floats.push({ x: q.x, y: q.y - 12, text: '+1', life: .7, max: .7, color: '#7CFC8A', size: 22 });
+        }
+      }
+    }
+    if(g.result === null && g.progress >= 1){
+      g.result = 'win'; g.phase = 'tackle'; g.tk = 0; g.tx0 = p.x; g.ty0 = p.y;
+    }
+  }
+  g.poops = g.poops.filter(q => !q.hit && q.y < H + 80);
+
+  if(playing && g.result === 'lose'){
+    g.endDelay -= dt;
+    if(g.endDelay <= 0) finish();
+  }
+
+  /* efeitos */
+  for(const o of g.particles){ o.x += o.vx*dt; o.vy += (o.grav||0)*dt; o.y += o.vy*dt; o.life -= dt; if(o.rect) o.rot += dt*6; }
+  g.particles = g.particles.filter(o => o.life > 0 && o.y < H + 40);
+  for(const f of g.floats){ f.y -= 40*dt; f.life -= dt; }
+  g.floats = g.floats.filter(f => f.life > 0);
+  g.shake = Math.max(0, g.shake - dt);
+}
+
+/* ============================================================
+   DESENHO: CENÁRIO (rua brasileira)
+   ============================================================ */
+function drawLot(x0, y0, w, h, r1, r2, r3, front){
+  const wall = WALLS[Math.floor(r1*WALLS.length) % WALLS.length];
+  const roof = ROOFS[Math.floor(r2*ROOFS.length) % ROOFS.length];
+  const OL = '#3b2a1a';
+  ctx.fillStyle = front ? '#86cf5b' : (r3 < 0.3 ? '#cfc8b6' : '#7bc450');
+  ctx.fillRect(x0, y0, w, h);
+
+  const hx = x0 + 14, hy = y0 + 28, hw = w - (front ? 66 : 40), hh = h - 84;
+  rrect(hx+7, hy+9, hw, hh, 8, 'rgba(0,0,0,.2)');
+  rrect(hx, hy, hw, hh, 8, wall, OL, 3.5);
+  rrect(hx+9, hy+9, hw-18, hh-18, 6, roof, OL, 3.5);
+  ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(hx+10, hy+10, hw-20, (hh-20)/2);
+  ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 2;
+  for(let yy = hy+22; yy < hy+hh-12; yy += 11) line(hx+11, yy, hx+hw-11, yy);
+  ctx.strokeStyle = 'rgba(0,0,0,.32)'; ctx.lineWidth = 5; line(hx+11, hy+hh/2, hx+hw-11, hy+hh/2);
+  if(r3 > 0.55){ rrect(hx+hw-40, hy+16, 18, 14, 3, '#bfe9ff', OL, 2.5); }
+  if(r2 > 0.6){ rrect(hx+20, hy+hh-34, 16, 16, 3, '#9aa7b3', OL, 2.5); }
+
+  if(front){
+    const gy = y0 + h*0.42 + r3*20, gh = 42;
+    rrect(x0+w-14, y0, 14, h, 3, wall, OL, 2.5);
+    ctx.fillStyle = '#cfc7b8'; ctx.fillRect(hx+hw, gy+6, x0+w-14-(hx+hw), gh-12);
+    ctx.fillStyle = '#2f3b4a'; ctx.fillRect(x0+w-14, gy, 14, gh);
+    ctx.strokeStyle = '#8fa3b8'; ctx.lineWidth = 1.5;
+    for(let i=1;i<6;i++) line(x0+w-14, gy+i*gh/6, x0+w, gy+i*gh/6);
+  }
+  if(r3 > 0.5){
+    const tx = x0 + w*0.5, ty = y0 + h - 30;
+    ell(tx+5, ty+6, 22, 19, 'rgba(0,0,0,.2)');
+    ell(tx, ty, 22, 22, '#2f9e44', '#1b5e2b', 3);
+    ell(tx-5, ty-5, 13, 13, '#51cf66');
+    ell(tx+8, ty+6, 3.4, 3.4, '#ff6b6b'); ell(tx-10, ty+8, 3.4, 3.4, '#ffa94d');
+  } else {
+    for(let i=0;i<4;i++){
+      const bx = x0 + 22 + i*24, by = y0 + h - 30;
+      ell(bx, by, 10, 10, '#3fae49', '#1b5e2b', 2);
+      ell(bx-3, by-3, 2.8, 2.8, i%2 ? '#ff8fab' : '#ffe066'); ell(bx+4, by+3, 2.8, 2.8, i%2 ? '#ffe066' : '#ff8fab');
+    }
+  }
+}
+
+function drawSide(side, g){
+  const s = g.scroll;
+  ctx.save();
+  if(side === 1){ ctx.translate(W, 0); ctx.scale(-1, 1); }
+  const sx = CX - ROAD_W/2 - SIDEWALK;   // início da calçada (coordenadas do lado esquerdo)
+
+  ctx.fillStyle = '#d9d2c1'; ctx.fillRect(sx, 0, SIDEWALK, H);
+  ctx.strokeStyle = '#b5ad9a'; ctx.lineWidth = 2;
+  const so = s % 38;
+  for(let y=-38; y<H+38; y+=38) line(sx, y+so, sx+SIDEWALK-10, y+so);
+  line(sx + (SIDEWALK-10)/2, 0, sx + (SIDEWALK-10)/2, H);
+  ctx.fillStyle = '#f4f0e4'; ctx.fillRect(sx+SIDEWALK-9, 0, 9, H);
+  ctx.fillStyle = '#2f323d'; ctx.fillRect(sx+SIDEWALK-1, 0, 2, H);
+
+  const cols = Math.ceil(sx/LW) + 1;
+  for(let c=0; c<cols; c++){
+    const x0 = sx - (c+1)*LW;
+    const yo = (c%2) * (HH*0.5);
+    const off = (s+yo) % HH, base = Math.floor((s+yo)/HH);
+    for(let k=-1; k<=Math.ceil(H/HH); k++){
+      const y0 = k*HH + off, id = k - base;
+      drawLot(x0, y0, LW, HH, hash(id*7 + c*101 + side*131 + 3), hash(id*13 + c*57 + side*37 + 9), hash(id*29 + c*11 + side*5 + 1), c === 0);
+    }
+  }
+  /* postes de luz */
+  const off0 = s % HH, base0 = Math.floor(s/HH);
+  for(let k=-1; k<=Math.ceil(H/HH); k++){
+    const id = k - base0;
+    if((((id % 2) + 2) % 2) !== side) continue;
+    const py = k*HH + off0 + HH*0.5, px = sx + 26;
+    ell(px+3, py+4, 9, 9, 'rgba(0,0,0,.2)');
+    ctx.strokeStyle = '#3d3d46'; ctx.lineWidth = 5; line(px, py, sx+SIDEWALK+36, py);
+    ell(px, py, 7, 7, '#55555f', '#2c2c34', 2);
+    const gr = ctx.createRadialGradient(sx+SIDEWALK+42, py, 2, sx+SIDEWALK+42, py, 56);
+    gr.addColorStop(0, 'rgba(255,230,140,.35)'); gr.addColorStop(1, 'rgba(255,230,140,0)');
+    ctx.fillStyle = gr; ctx.fillRect(sx+SIDEWALK-20, py-60, 130, 120);
+    ell(sx+SIDEWALK+42, py, 10, 6, '#ffe08a', '#8a6d00', 1.5);
+  }
+  ctx.restore();
+}
+
+function drawBackground(g){
+  const s = g.scroll;
+  ctx.fillStyle = '#86cf5b'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#4b4e5a'; ctx.fillRect(RL, 0, ROAD_W, H);
+  ctx.fillStyle = 'rgba(255,255,255,.045)';
+  const to = s % 140;
+  for(let y=-140; y<H+140; y+=140){
+    ctx.fillRect(RL+30, y+to+20, 46, 5); ctx.fillRect(RR-86, y+to+82, 40, 5); ctx.fillRect(CX-20, y+to+110, 34, 5);
+  }
+  ctx.fillStyle = '#e8e8e8';
+  ctx.fillRect(RL+8, 0, 4, H); ctx.fillRect(RR-12, 0, 4, H);
+  /* faixas das mãos: amarela dupla no centro, branca tracejada entre as pistas */
+  ctx.fillStyle = '#ffd23f'; ctx.fillRect(CX-6, 0, 4, H); ctx.fillRect(CX+2, 0, 4, H);
+  ctx.fillStyle = '#e8e8e8';
+  const off = s % 90;
+  for(let y=-90; y<H+90; y+=90){ ctx.fillRect(CX-60-3, y+off, 6, 48); ctx.fillRect(CX+60-3, y+off, 6, 48); }
+  /* faixa de pedestres */
+  const CW = 1700, co = s % CW;
+  for(let k=-1; k<=0; k++){
+    const y = k*CW + co;
+    if(y > -80 && y < H){
+      ctx.fillStyle = 'rgba(255,255,255,.88)';
+      for(let x=RL+16; x+26 <= RR-16; x+=40) ctx.fillRect(x, y, 26, 70);
+    }
+  }
+  drawSide(0, g); drawSide(1, g);
+}
+
+/* ============================================================
+   DESENHO: PERSONAGENS E OBJETOS
+   ============================================================ */
+function drawPoop(q, t){
+  if(q.born < 0) return;
+  const k = Math.min(1, q.born/0.25);
+  const c1 = 1.70158, c3 = c1 + 1, sc = 1 + c3*Math.pow(k-1,3) + c1*Math.pow(k-1,2);
+  ctx.save();
+  ctx.translate(q.x, q.y);
+  ctx.scale(sc, sc);
+  ctx.rotate(Math.sin(t*3 + q.seed)*0.05);
+  sprite(IMG.poop, 0, 0, 66, 60);
+  /* cheiro */
+  ctx.strokeStyle = 'rgba(130,200,60,.85)'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+  for(const ox of [-12, 12]){
+    ctx.beginPath(); ctx.moveTo(ox, -28);
+    ctx.bezierCurveTo(ox-7, -36 + Math.sin(t*5+ox)*2, ox+7, -42, ox, -52); ctx.stroke();
+  }
+  /* moscas */
+  for(let i=0;i<2;i++){
+    const a = t*(7+i*2) + q.seed + i*3, fx = Math.cos(a)*(22+i*6), fy = -18 + Math.sin(a*1.3)*12;
+    ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.ellipse(fx-3, fy-3, 3.5, 2, -0.5, 0, Math.PI*2); ctx.ellipse(fx+3, fy-3, 3.5, 2, 0.5, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#1b1b1b'; ctx.beginPath(); ctx.arc(fx, fy, 2.4, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawVehicle(v){
+  const sp = v.spec;
+  ctx.save();
+  ctx.translate(v.x, v.y);
+  ctx.globalAlpha = .22; ell(3, 6, sp.w*0.5, sp.h*0.5, '#000'); ctx.globalAlpha = 1;
+  if(v.oncoming) ctx.rotate(Math.PI);
+  if(v.type === 'moto'){ ctx.rotate(Math.sin(G.t*3 + v.seed + 0.6)*0.1); }
+  sprite(v.img, 0, 0, sp.w, sp.h);
+  ctx.restore();
+}
+
+function drawDog(d, pl, t){
+  const frame = Math.floor(t*14) % 4;
+  const jx = Math.sin(t*50)*1.6;               // tremedeira de medo
+  const sq = d.squat > 0 ? d.squat/0.2 : 0;
+  ctx.save();
+  ctx.translate(d.x + jx, d.y + 20 + Math.sin(t*14)*2);
+  ctx.rotate(clamp(d.vx/165, -1, 1) * 0.08);
+  ctx.scale(1 + 0.08*sq, 1 - 0.08*sq);
+  ctx.globalAlpha = .25; ell(0, 76, 46, 13, '#000'); ctx.globalAlpha = 1;
+  sprite(IMG.dog[frame], 0, 0, 120, 157);
+  ctx.restore();
+}
+
+function drawBubble(x, y, text){
+  ctx.save();
+  ctx.font = 'bold 20px "Trebuchet MS", sans-serif';
+  const w = ctx.measureText(text).width + 30, h = 40;
+  rrect(x - w/2, y - h, w, h, 14, '#fff', '#3b2a1a', 3.5);
+  ctx.beginPath(); ctx.moveTo(x-8, y-2); ctx.lineTo(x+4, y+14); ctx.lineTo(x+10, y-3); ctx.closePath();
+  ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#3b2a1a'; ctx.lineWidth = 3.5; ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.fillRect(x-6, y-5, 14, 6);
+  ctx.fillStyle = '#3b2a1a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y - h/2);
+  ctx.restore();
+}
+
+function drawDoctor(g, t){
+  const p = g.pl;
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  if(p.inv > 0 && Math.floor(p.inv*12) % 2 === 0) ctx.globalAlpha = 0.45;
+  ctx.save(); ctx.globalAlpha *= .25; ell(0, 70, 40, 12, '#000'); ctx.restore();
+
+  const W_B = 132, H_B = 158, W_F = 128, H_F = 160;
+  if(state === 'menu' || (state === 'play' && g.introT < INTRO_FRONT)){
+    /* de frente para a tela */
+    ctx.translate(0, Math.sin(t*3)*2);
+    sprite(IMG.docFront, 0, 0, W_F, H_F);
+  } else if(state === 'play' && g.introT < INTRO_FRONT + INTRO_TURN){
+    /* virando de costas */
+    const k = (g.introT - INTRO_FRONT)/INTRO_TURN;
+    const sx = k < 0.5 ? 1 - 2*k : 2*k - 1;
+    ctx.scale(Math.max(0.04, sx), 1 + 0.06*Math.sin(k*Math.PI));
+    ctx.translate(0, -Math.sin(k*Math.PI)*8);
+    if(k < 0.5) sprite(IMG.docFront, 0, 0, W_F, H_F); else sprite(IMG.docBack[0], 0, 0, W_B, H_B);
+  } else {
+    const slip = p.slip > 0;
+    if(slip) ctx.rotate((1 - p.slip/SLIP_T) * Math.PI * 4);
+    if(g.phase === 'tackle') ctx.scale(g.scale, g.scale);
+    const frame = slip ? 1 : Math.floor(t*13) % 4;
+    sprite(IMG.docBack[frame], 0, 0, W_B, H_B);
+  }
+  ctx.restore();
+
+  if(state === 'play' && g.introT > 0.15 && g.introT < INTRO_FRONT + 0.1){
+    drawBubble(p.x + 56, p.y - 92, 'Vamos lá, caramelo!');
+  }
+  if(p.slip > 0){
+    ctx.save(); ctx.translate(p.x, p.y - 84);
+    for(let i=0;i<3;i++){ const a = t*7 + i*Math.PI*2/3; star(Math.cos(a)*30, Math.sin(a)*9, 9, t*4 + i, '#ffd23f'); }
+    ctx.restore();
+  }
+}
+
+function drawCloud(x, y, t){
+  const pts = [[0,0,70],[-60,12,54],[58,8,56],[-28,-46,50],[32,-48,52],[-12,44,54],[40,42,48],[-82,-20,38],[82,-16,40]];
+  const J = i => Math.sin(t*34 + i*2.1)*3.5;
+  for(let i=0;i<pts.length;i++) ell(x+pts[i][0]+J(i), y+pts[i][1]+J(i+4), pts[i][2], pts[i][2]*0.92, null, '#aeb2c4', 9);
+  for(let i=0;i<pts.length;i++) ell(x+pts[i][0]+J(i), y+pts[i][1]+J(i+4), pts[i][2], pts[i][2]*0.92, '#f6f6fa');
+  ell(x-8, y-6, 40, 30, 'rgba(255,255,255,.8)');
+  /* membros saindo da briga */
+  ell(x+98+Math.sin(t*22)*5, y-62, 20, 14, '#d98f3d', '#5b3314', 4, 0.5);
+  ell(x-100, y+46+Math.sin(t*20)*4, 26, 13, '#fff', '#34495e', 4, -0.4);
+  ell(x+8, y-98+Math.sin(t*18)*4, 14, 22, '#a8631f', '#5b3314', 4, 0.2);
+  for(let i=0;i<4;i++){ const a = t*6 + i*Math.PI/2; star(x + Math.cos(a)*120, y - 70 + Math.sin(a)*30, 12, t*3 + i, '#ffd23f'); }
+}
+
+/* ============================================================
+   DESENHO: HUD / EFEITOS / RENDER
+   ============================================================ */
+const EMOJI_FONT = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+function drawHUD(g){
+  const px = 16, py = 16, pw = 350, ph = 92;
+  rrect(px, py, pw, ph, 16, 'rgba(20,20,40,.62)');
+  for(let i=0;i<MAX_LIVES;i++) heart(px + 34 + i*38, py + 30, 15, i < g.lives);
+  const bx = px + 52, bw = pw - 52 - 62, by = py + 54, bh = 16;
+  rrect(bx, by, bw, bh, 8, 'rgba(255,255,255,.2)', '#fff', 2);
+  const f = clamp(g.shown, 0, 1), fw = Math.max(bh, bw*f);
+  const gr = ctx.createLinearGradient(bx, 0, bx+bw, 0);
+  gr.addColorStop(0, '#2fb5a8'); gr.addColorStop(1, '#ffd23f');
+  rrect(bx, by, fw, bh, 8, gr);
+  ell(bx + fw - 2, by + bh/2, 10, 10, '#fff', '#2fb5a8', 3);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '24px ' + EMOJI_FONT; ctx.fillStyle = '#fff';
+  ctx.fillText('🩺', bx - 22, by + bh/2 + 1);
+  ctx.fillText('🐶', bx + bw + 28, by + bh/2 + 1);
+  ctx.textAlign = 'left'; ctx.font = 'bold 15px "Trebuchet MS", sans-serif';
+  ctx.fillText('Desvios: ' + g.dodged + '   Tempo: ' + fmt(g.time), px + 150, py + 28);
+}
+
+function render(){
+  const g = G;
+  ctx.save();
+  if(g.shake > 0) ctx.translate((Math.random()-.5)*g.shake*20, (Math.random()-.5)*g.shake*20);
+
+  drawBackground(g);
+  for(const q of g.poops) drawPoop(q, g.t);
+  for(const v of g.vehicles) drawVehicle(v);
+
+  const hideFighters = g.cloud && g.tk >= 0.7;
+  if(!hideFighters){
+    drawDog(g.dog, g.pl, g.t);
+    drawDoctor(g, g.t);
+  }
+  if(g.cloud) drawCloud(g.dog.x, g.dog.y + 40, g.t);
+
+  for(const o of g.particles){
+    ctx.globalAlpha = clamp(o.life/o.max*1.5, 0, 1); ctx.fillStyle = o.color;
+    if(o.rect){ ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.rot); ctx.fillRect(-o.size/2, -o.size/4, o.size, o.size/2); ctx.restore(); }
+    else { ctx.beginPath(); ctx.arc(o.x, o.y, o.size, 0, Math.PI*2); ctx.fill(); }
+  }
+  ctx.globalAlpha = 1;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for(const f of g.floats){
+    ctx.globalAlpha = clamp(f.life/f.max*2, 0, 1);
+    ctx.font = '900 ' + f.size + 'px "Trebuchet MS", sans-serif';
+    ctx.lineWidth = f.size/4; ctx.strokeStyle = '#1b1b2b'; ctx.lineJoin = 'round';
+    ctx.strokeText(f.text, f.x, f.y); ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  if(!vignette){
+    vignette = ctx.createRadialGradient(W/2, H/2, H*0.45, W/2, H/2, Math.max(W,H)*0.7);
+    vignette.addColorStop(0, 'rgba(0,0,0,0)'); vignette.addColorStop(1, 'rgba(20,10,0,.3)');
+  }
+  ctx.fillStyle = vignette; ctx.fillRect(0, 0, W, H);
+  if(state !== 'menu') drawHUD(g);
+}
+
+/* ============================================================
+   LOOP
+   ============================================================ */
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(0.05, (now - last)/1000);
+  last = now;
+  update(dt);
+  render();
+  requestAnimationFrame(frame);
+}
+layout();
+reset();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -58,26 +58,93 @@ body{
                 }
             }
         }
-        section{
-            min-width:320px;
-            width:70%;
-            padding:5em;
-            overflow-x:scroll;
+        section {
+            min-width: 320px;
+            width: 70%;
+            padding: 5em;
+            overflow-x: scroll;
             scroll-behavior: smooth;
-            border:1px solid red;
-            display:flex;
-            align-items:center;
-            justify-content:space-around;
-            gap:1em;
-            border-radius:50px;
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            gap: 1em;
+            border-radius: 50px;
             background-color: rgba(243, 241, 239, 0.65);
             backdrop-filter: blur(2px);
+            scrollbar-width: thin;
 
-            .card{
-                flex-shrink:0; /*obriga os cards a terem a largura que eu defino*/
-                width:400px;
-                height:420px;
-                border:1px solid orange;
+            perspective: 1000px;
+
+            .card {
+                flex-shrink: 0;
+                width: 340px;
+                height: 480px;
+                position: relative;
+
+                transform-style: preserve-3d;
+                transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+
+                /*frente do card*/
+                .front {
+                    position: absolute;
+                    inset: 0;
+
+                    background: #1e293b;
+                    color: #f8fafc;
+
+                    display: flex;
+                    flex-direction: column;
+                    justify-content: center;
+                    align-items: center;
+
+                    border: 1px solid #334155;
+                    border-radius: 14px;
+
+                    padding: 20px;
+                    box-sizing: border-box;
+
+                    backface-visibility: hidden;
+                    -webkit-backface-visibility: hidden;
+
+                    overflow: hidden;
+                    cursor: pointer;
+                }
+
+                /*fundo do card*/
+                .back {
+                    position: absolute;
+                    inset: 0;
+                    background: #d6d4d4;
+                    color: #030f1b;
+                    transform: rotateY(180deg);
+                    display: flex;
+                    flex-direction: column;
+                    justify-content: space-between;
+                    gap: 12px;
+                    border-radius: 14px;
+                    padding: 20px;
+                    box-sizing: border-box;
+                    backface-visibility: hidden;
+                    overflow: hidden;
+
+                    & div:first-child{
+                        h2{
+                            width:90%;
+                            text-transform:uppercase;
+                        }
+                    }
+                }
+
+                /*card virado*/
+                &.flipped {
+                    transform: rotateY(180deg);
+                }
+
+                &:nth-child(1) .front {
+                    background-image: url("./assets/game-thumbs/default-thumb.jpeg");
+                    background-size: cover;
+                    background-position: center;
+                }
             }
         }
     }

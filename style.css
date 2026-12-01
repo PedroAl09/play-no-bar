@@ -1,0 +1,84 @@
+:root{
+    /*Cores de fundo/superficie*/
+    --Carrousel-container:#18120E;
+    --Card-background: #261C15;
+    --Border-black: #E6E0D8;
+    --Border-lighter: #3D2E23;
+
+    /*Cor de fonte*/
+    --White: #fff;
+    --Dark: #000;
+}
+
+*{
+    border:0;
+    padding:0;
+    box-sizing:border-box;
+}
+body{
+    height:100vh;
+    background-image:url("assets/play-no-bar-bg.jpeg");
+    background-size:100% 100%;
+    background-repeat: no-repeat;
+    main{
+        display:flex;
+        align-items:center;
+        flex-direction:column;
+        gap:5em;
+        justify-content:space-between;
+
+        nav{
+            width:45%;
+            min-width:320px;
+            background-color:var(--White);
+            border-radius:20px;
+            padding:0 20px;
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            box-shadow:5px 5px 20px var(--Card-background);
+            z-index:10px;
+
+            h1{
+                text-transform:lowercase;
+                color:var(--Dark);
+                font-family:Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+            }
+
+            article{
+                display:flex;
+                align-items:center;
+                gap:20px;
+
+                input[type="button"]{
+                    border:1px solid var(--Border-lighter);
+                    border-radius:10px;
+                    outline:0;
+                    padding:10px 20px;
+                }
+            }
+        }
+        section{
+            min-width:320px;
+            width:70%;
+            padding:5em;
+            overflow-x:scroll;
+            scroll-behavior: smooth;
+            border:1px solid red;
+            display:flex;
+            align-items:center;
+            justify-content:space-around;
+            gap:1em;
+            border-radius:50px;
+            background-color: rgba(243, 241, 239, 0.65);
+            backdrop-filter: blur(2px);
+
+            .card{
+                flex-shrink:0; /*obriga os cards a terem a largura que eu defino*/
+                width:400px;
+                height:420px;
+                border:1px solid orange;
+            }
+        }
+    }
+}

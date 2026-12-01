@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UNO – Lendas do Folclore Brasileiro</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0e2a1b;--bg2:#17402a;--paper:#f6ead0;--ink:#1b1209;--gold:#f2b61c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:radial-gradient(circle at 50% 0,var(--bg2),var(--bg) 70%) fixed;color:var(--paper);font-family:Nunito,system-ui,sans-serif;font-weight:600}
+h1,h2,.t{font-family:"Alfa Slab One",Georgia,serif;font-weight:400}
+button{font:inherit;font-weight:800;cursor:pointer;border:0;border-radius:12px;padding:.7em 1.2em;background:var(--gold);color:var(--ink)}
+button:focus-visible,.card:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button.alt{background:transparent;color:var(--paper);border:2px solid var(--paper)}
+select{font:inherit;padding:.5em;border-radius:8px}
+#start{max-width:640px;margin:0 auto;padding:8vh 20px;text-align:center}
+#start h1{font-size:clamp(2rem,8vw,3.6rem);line-height:1.05;margin:.2em 0}
+#start .sub{font-size:1.1rem;opacity:.9;margin-bottom:1.6em}
+.faces{font-size:2.2rem;letter-spacing:.3em;margin:.4em 0}
+.row{display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap;margin:14px 0}
+#game{display:none;max-width:1000px;margin:0 auto;padding:10px;min-height:100vh;flex-direction:column;gap:10px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.bar .t{font-size:1.1rem}
+#opps{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.opp{background:#0006;border:2px solid transparent;border-radius:12px;padding:6px 12px;text-align:center;min-width:92px}
+.opp.on{border-color:var(--gold);background:#f2b61c33}
+.opp b{display:block;font-size:1.3rem}
+#table{display:flex;align-items:center;justify-content:center;gap:22px;flex-wrap:wrap;padding:12px 0}
+#info{text-align:center;min-height:2.6em;font-size:1.05rem}
+#hand{display:flex;gap:8px;overflow-x:auto;padding:14px 6px 10px;min-height:170px;align-items:flex-end}
+.card{flex:0 0 auto;width:96px;height:140px;border-radius:12px;border:3px solid var(--paper);color:#fff;padding:5px;display:flex;flex-direction:column;justify-content:space-between;text-align:center;position:relative;user-select:none;box-shadow:0 4px 10px #0007;transition:transform .15s}
+.card .tp{font-size:.62rem;font-weight:800;line-height:1.1}
+.card .em{font-size:2.4rem;line-height:1}
+.card .num{font-family:"Alfa Slab One",serif;font-size:2.6rem;line-height:1;text-shadow:0 2px 0 #0006}
+.card .nm{font-size:.6rem;font-weight:800;background:#0005;border-radius:6px;padding:2px}
+.card.Y{color:var(--ink)}
+.card.Y .nm{background:#fff6}
+.card.W{background:conic-gradient(#d9372b,#f2b61c,#2e9e4f,#2b7fd6,#d9372b)}
+.card.play{cursor:pointer}
+.card.play:hover{transform:translateY(-14px)}
+.card.no{filter:brightness(.55)}
+.back{background:repeating-linear-gradient(45deg,#2e9e4f,#2e9e4f 8px,#1d6f37 8px,#1d6f37 16px);justify-content:center;align-items:center;cursor:pointer}
+.back span{background:var(--paper);color:var(--ink);border-radius:8px;padding:4px 6px;font-size:.7rem;font-weight:800}
+.big{width:120px;height:175px}
+.big .em{font-size:3.2rem}.big .num{font-size:3.4rem}
+.dot{width:36px;height:36px;border-radius:50%;border:3px solid var(--paper)}
+.ov{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.box{background:var(--paper);color:var(--ink);border-radius:18px;max-width:640px;width:100%;max-height:88vh;overflow:auto;padding:20px}
+.box h2{margin:.2em 0 .5em}
+.box h3{margin:1em 0 .2em}
+.box p,.box li{line-height:1.45}
+.box button{margin:4px}
+#fx{background:transparent;pointer-events:none}
+#fx .pop{text-align:center;animation:pop 1.1s ease both}
+#fx .pop .e{font-size:7rem}
+#fx .pop .t{font-size:1.8rem;color:var(--gold);text-shadow:0 3px 0 #000}
+#fx .pop div:last-child{font-size:1.1rem;text-shadow:0 2px 4px #000}
+@keyframes pop{0%{transform:scale(.2) rotate(-20deg);opacity:0}25%{transform:scale(1.2) rotate(6deg);opacity:1}80%{transform:scale(1)}100%{transform:scale(1.3);opacity:0}}
+#fol{position:fixed;bottom:28%;left:50%;transform:translateX(-50%);display:none;z-index:15;font-size:1.4rem;padding:.8em 1.4em;animation:pulse .5s infinite alternate}
+@keyframes pulse{to{transform:translateX(-50%) scale(1.12)}}
+#win{background:radial-gradient(circle,var(--bg2),var(--bg));flex-direction:column;text-align:center;color:var(--paper)}
+#win h2{font-size:clamp(1.8rem,7vw,3rem);margin:.2em}
+.conf{position:fixed;top:-40px;font-size:2rem;animation:fall linear infinite;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.conf,#fol,#fx .pop{animation:none}}
+</style></head><body>
+<div id="start">
+<div class="faces" aria-hidden="true">🌪️🧜‍♀️🐍🐊🐬</div>
+<h1>UNO – Lendas do Folclore Brasileiro</h1>
+<p class="sub">Seja o primeiro a ficar sem cartas, usando os poderes do Saci, da Iara, do Boitatá e de outras lendas.</p>
+<div class="row"><label for="np">Jogadores:</label>
+<select id="np"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
+<p style="opacity:.85">Você joga contra a inteligência artificial.</p>
+<div class="row"><button id="go">Iniciar partida</button><button class="alt" onclick="manual()">Manual de regras</button></div>
+</div>
+<div id="game">
+<div class="bar"><span class="t">UNO – Lendas do Folclore</span><span><button class="alt" onclick="manual()">Manual</button> <button class="alt" id="snd">Som: ligado</button></span></div>
+<div id="opps"></div>
+<div id="table"></div>
+<div id="info" aria-live="polite"></div>
+<div id="hand"></div>
+</div>
+<button id="fol">FOLCLORE!</button>
+<div class="ov" id="fx"></div>
+<div class="ov" id="modal"><div class="box" id="mbox"></div></div>
+<div class="ov" id="win"></div>
+<script>
+const COL={V:{n:"Floresta",c:"#2e9e4f",s:"🌳"},A:{n:"Águas",c:"#2b7fd6",s:"💧"},R:{n:"Fogo",c:"#d9372b",s:"🔥"},Y:{n:"Sol",c:"#f2b61c",s:"☀️"}};
+const CH={
+saci:{n:"Saci-Pererê",e:"🌪️",t:"Pular",p:"O próximo jogador perde a vez.",d:"Menino de uma perna só, gorro vermelho e cachimbo.",f:"O Saci vive nos redemoinhos e adora pregar peças. Sua história mistura tradições indígenas e africanas."},
+curupira:{n:"Curupira",e:"🦶",t:"Reverter",p:"Inverte o sentido do jogo.",d:"Guardião das florestas, de cabelos vermelhos e pés virados para trás.",f:"O Curupira protege as matas e confunde caçadores deixando pegadas ao contrário."},
+iara:{n:"Iara",e:"🧜‍♀️",t:"Comprar 2",p:"O próximo jogador compra 2 cartas e perde a vez.",d:"Sereia encantadora dos rios brasileiros.",f:"Iara, a mãe-d’água, atrai pescadores com seu canto nos rios da Amazônia."},
+boitata:{n:"Boitatá",e:"🐍",t:"Comprar 4 + cor",p:"O próximo compra 4 cartas e perde a vez; quem jogou escolhe a nova cor.",d:"Serpente de fogo com olhos brilhantes.",f:"Boitatá vem do tupi e quer dizer cobra de fogo. Dizem que ela protege os campos contra queimadas."},
+cuca:{n:"Cuca",e:"🐊",t:"Bloqueio especial",p:"Escolha um jogador para perder a próxima rodada.",d:"Bruxa com aparência de jacaré.",f:"A Cuca é a vilã mais famosa das histórias de ninar e do Sítio do Picapau Amarelo."},
+boto:{n:"Boto-cor-de-rosa",e:"🐬",t:"Troca de mãos",p:"Escolha um adversário e troque toda a sua mão com a dele.",d:"Boto mágico, metade humano, metade animal.",f:"Segundo a lenda, o boto vira um rapaz de chapéu nas festas ribeirinhas da Amazônia."},
+negrinho:{n:"Negrinho do Pastoreio",e:"🕯️",t:"Recuperação",p:"Pegue uma carta aleatória da pilha de descarte.",d:"Personagem lendário ligado à tradição gaúcha.",f:"No Rio Grande do Sul, acende-se uma vela ao Negrinho para pedir ajuda a achar objetos perdidos."},
+mula:{n:"Mula sem Cabeça",e:"🐎",t:"Ataque",p:"Escolha um adversário para comprar 2 cartas.",d:"Mula envolta em chamas.",f:"Diz a lenda que a Mula sem Cabeça solta fogo pelo pescoço e assombra as noites de quinta para sexta."}};
+const $=id=>document.getElementById(id),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let deck,disc,hands,cur,dir,color,n,skip,over,hr,drawn,mute=false,ac;
+function snd(fs,d=.12,type="sine"){if(mute)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();fs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*d;o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d)})}catch(e){}}
+const SFX={saci:[900,1200,900,1300],curupira:[300,220,300,200],iara:[500,650,800,650,500],boitata:[160,120,200,100],cuca:[200,150,100],boto:[700,900,1100],negrinho:[440,550,440],mula:[180,140,260,120],win:[523,659,784,1047,784,1047]};
+function build(){const d=[];let id=0;for(const c of Object.keys(COL)){for(let v=0;v<=9;v++){d.push({c,num:v,id:id++});if(v)d.push({c,num:v,id:id++})}
+for(const [k,q] of [["saci",2],["curupira",2],["iara",2],["cuca",1],["boto",1],["negrinho",1],["mula",1]])for(let i=0;i<q;i++)d.push({c,k,id:id++})}
+for(let i=0;i<4;i++)d.push({k:"boitata",id:id++});return shuffle(d)}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function draw(p,k){for(let i=0;i<k;i++){if(!deck.length){const top=disc.pop();deck=shuffle(disc);disc=[top];if(!deck.length)return}hands[p].push(deck.pop())}}
+const nm=p=>p?"IA "+p:"Você",nxt=p=>(p+dir+n)%n,topc=()=>disc[disc.length-1];
+function valid(c){const t=topc();return c.k==="boitata"||c.c===color||(c.num!==undefined&&c.num===t.num)||(c.k&&c.k===t.k)}
+function cardEl(c,big){const e=document.createElement("div");e.className="card "+(c.c||"W")+(big?" big":"");if(c.c)e.style.background=COL[c.c].c;
+if(c.k){const h=CH[c.k];e.innerHTML=`<div class="tp">${h.t}</div><div class="em">${h.e}</div><div class="nm">${h.n}</div>`}
+else e.innerHTML=`<div class="tp">${COL[c.c].s}</div><div class="num">${c.num}</div><div class="nm">${COL[c.c].n}</div>`;return e}
+function render(){const o=$("opps");o.innerHTML="";for(let i=1;i<n;i++){const d=document.createElement("div");d.className="opp"+(cur===i?" on":"");d.innerHTML=`${nm(i)}<b>🂠 ${hands[i].length}</b>${cur===i?"jogando…":""}`;o.append(d)}
+const t=$("table");t.innerHTML="";const bk=document.createElement("div");bk.className="card back big";bk.tabIndex=0;bk.setAttribute("role","button");bk.setAttribute("aria-label","Comprar carta do monte");bk.innerHTML="<span>Monte ("+deck.length+")</span>";bk.onclick=()=>hr&&hr({draw:1});bk.onkeydown=e=>{if(e.key==="Enter")bk.click()};
+const tc=cardEl(topc(),1);const dot=document.createElement("div");dot.innerHTML=`<div class="dot" style="background:${COL[color].c}" title="Cor atual"></div><div style="text-align:center;font-size:.8rem">${COL[color].n}<br>${dir>0?"↻":"↺"}</div>`;t.append(bk,tc,dot);
+const h=$("hand");h.innerHTML="";hands[0].forEach((c,i)=>{const e=cardEl(c);const ok=cur===0&&hr&&valid(c);e.classList.add(ok?"play":"no");if(ok){e.tabIndex=0;e.setAttribute("role","button");e.onclick=()=>hr&&hr({i});e.onkeydown=ev=>{if(ev.key==="Enter")e.click()}}h.append(e)});
+const me=$("hand");me.setAttribute("aria-label","Suas cartas: "+hands[0].length)}
+const msg=s=>{$("info").textContent=s};
+function ask(title,opts){return new Promise(res=>{const b=$("mbox");b.innerHTML=`<h2>${title}</h2>`;opts.forEach(o=>{const x=document.createElement("button");x.textContent=o.l;if(o.bg){x.style.background=o.bg;x.style.color=o.bg==="#f2b61c"?"#1b1209":"#fff"}x.onclick=()=>{$("modal").style.display="none";res(o.v)};b.append(x)});$("modal").style.display="flex"})}
+async function fx(c){const h=CH[c.k];snd(SFX[c.k],.13,c.k==="boitata"||c.k==="mula"?"sawtooth":"sine");$("fx").innerHTML=`<div class="pop"><div class="e">${h.e}</div><div class="t">${h.n}</div><div>${h.t}: ${h.p}</div></div>`;$("fx").style.display="flex";msg("Você sabia? "+h.f);await sleep(1200);$("fx").style.display="none"}
+function others(p){return[...Array(n).keys()].filter(i=>i!==p)}
+async function pickTarget(p,title){if(p===0)return ask(title,others(0).map(i=>({l:nm(i)+" ("+hands[i].length+" cartas)",v:i})));return others(p).sort((a,b)=>hands[a].length-hands[b].length)[0]}
+async function pickColor(p){if(p===0)return ask("Escolha a nova cor",Object.keys(COL).map(k=>({l:COL[k].s+" "+COL[k].n,v:k,bg:COL[k].c})));const cnt={};hands[p].forEach(c=>{if(c.c)cnt[c.c]=(cnt[c.c]||0)+1});return Object.keys(COL).sort((a,b)=>(cnt[b]||0)-(cnt[a]||0))[0]}
+async function play(p,i){const c=hands[p].splice(i,1)[0];disc.push(c);if(c.c)color=c.c;snd([520,620],.07);render();
+if(!hands[p].length){return win(p)}
+msg(nm(p)+" jogou "+(c.k?CH[c.k].n:COL[c.c].n+" "+c.num));
+if(!c.k)return;await fx(c);const q=nxt(p);
+switch(c.k){
+case"saci":skip[q]=true;break;
+case"curupira":dir*=-1;if(n===2)skip[nxt(p)]=true;break;
+case"iara":draw(q,2);skip[q]=true;break;
+case"boitata":draw(q,4);skip[q]=true;color=await pickColor(p);msg(nm(p)+" escolheu "+COL[color].n);break;
+case"cuca":{const t=await pickTarget(p,"Cuca: quem perde a próxima rodada?");skip[t]=true;msg(nm(t)+" perderá a vez");break}
+case"boto":{const t=await pickTarget(p,"Boto: com quem trocar de mão?");[hands[p],hands[t]]=[hands[t],hands[p]];msg(nm(p)+" trocou de mão com "+nm(t));if(!hands[p].length)return win(p);break}
+case"negrinho":{const pool=disc.slice(0,-1);if(pool.length){const k=Math.random()*pool.length|0;hands[p].push(pool[k]);disc.splice(k,1)}else draw(p,1);break}
+case"mula":{const t=await pickTarget(p,"Mula: quem compra 2 cartas?");draw(t,2);msg(nm(t)+" comprou 2 cartas");break}}
+render()}
+function win(p){over=true;snd(SFX.win,.18,"triangle");const f=CH[Object.keys(CH)[Math.random()*8|0]];
+let cf="";for(let i=0;i<30;i++)cf+=`<span class="conf" style="left:${Math.random()*100}%;animation-duration:${3+Math.random()*3}s;animation-delay:${Math.random()*3}s">${["🎉","🌴","🦜","🪇","🥁","🌺","🎊","💃"][i%8]}</span>`;
+$("win").innerHTML=cf+`<div class="t" style="font-size:5rem">🏆</div><h2>${p?nm(p)+" venceu!":"Você venceu!"}</h2><p style="max-width:460px">Festa no terreiro, o Brasil inteiro dançando! Curiosidade: ${f.f}</p><div class="row"><button id="again">Jogar de novo</button><button class="alt" id="menu">Início</button></div>`;
+$("win").style.display="flex";$("again").onclick=()=>{$("win").style.display="none";begin()};$("menu").onclick=()=>{$("win").style.display="none";$("game").style.display="none";$("start").style.display="block"}}
+function pick(p){const v=hands[p].map((c,i)=>valid(c)?i:-1).filter(i=>i>=0);if(!v.length)return -1;const nw=v.filter(i=>hands[p][i].k!=="boitata");const pool=nw.length?nw:v;return pool[Math.random()*pool.length|0]}
+async function aiTurn(p){let i=pick(p);if(i<0){draw(p,1);render();msg(nm(p)+" comprou uma carta");snd([300],.1);await sleep(700);i=hands[p].length-1;if(!hands[p][i]||!valid(hands[p][i]))return}
+await play(p,i);if(!over&&hands[p].length===1){msg(nm(p)+": FOLCLORE!");snd([880,1100],.1);await sleep(700)}}
+async function humanTurn(){drawn=false;msg("Sua vez! Jogue uma carta ou compre do monte.");render();
+while(true){const a=await new Promise(r=>{hr=r;render()});hr=null;
+if(a.i!==undefined){if(!valid(hands[0][a.i])||(drawn&&a.i!==hands[0].length-1)){continue}
+await play(0,a.i);if(!over&&hands[0].length===1){const ok=await callFol();if(!ok){draw(0,2);msg("Você esqueceu de gritar FOLCLORE! e comprou 2 cartas.");render();await sleep(900)}}return}
+if(drawn)return;draw(0,1);drawn=true;snd([300],.1);const c=hands[0][hands[0].length-1];
+if(!c||!valid(c)){msg("Sem carta jogável. Vez passada.");render();await sleep(700);return}
+msg("A carta comprada serve! Jogue-a ou clique no monte para passar.")}}
+function callFol(){return new Promise(res=>{const b=$("fol");b.style.display="block";const t=setTimeout(()=>{b.style.display="none";res(false)},2800);b.onclick=()=>{clearTimeout(t);b.style.display="none";snd(SFX.curupira.map(x=>x*3),.1);msg("Você gritou FOLCLORE!");res(true)}})}
+async function loop(){while(!over){if(skip[cur]){skip[cur]=false;msg(nm(cur)+" perdeu a vez!");render();await sleep(800);cur=nxt(cur);continue}
+render();if(cur===0)await humanTurn();else{await sleep(900);await aiTurn(cur)}
+if(over)return;cur=nxt(cur)}}
+function begin(){n=+$("np").value;deck=build();disc=[];hands=[];skip=Array(n).fill(false);dir=1;cur=0;over=false;hr=null;
+for(let i=0;i<n;i++){hands.push([]);draw(i,7)}
+let i=deck.findIndex(c=>c.num!==undefined);disc.push(deck.splice(i,1)[0]);color=topc().c;
+$("start").style.display="none";$("game").style.display="flex";msg("Boa sorte!");loop()}
+function manual(){const ch=Object.values(CH).map(h=>`<li>${h.e} <b>${h.n}</b> (${h.t}): ${h.p} <i>${h.d}</i></li>`).join("");
+$("mbox").innerHTML=`<h2>Manual de regras</h2>
+<h3>Objetivo</h3><p>Ser o primeiro a ficar sem cartas, combinando cor, número ou personagem com a carta do topo do descarte.</p>
+<h3>Jogadores e preparação</h3><p>De 2 a 8 jogadores. Cada um recebe 7 cartas e uma carta numerada abre a mesa. O baralho tem 120 cartas: números de 0 a 9 em quatro cores, 40 cartas de personagens coloridas e 4 Boitatás.</p>
+<h3>Cada rodada</h3><p>Na sua vez, jogue uma carta que combine. Sem carta válida, compre uma do monte: se ela servir, pode jogá-la; se não, a vez passa.</p>
+<h3>Cores</h3><p>🌳 Verde: Floresta. 💧 Azul: Águas. 🔥 Vermelho: Fogo. ☀️ Amarelo: Sol. Os números vão de 0 a 9.</p>
+<h3>Personagens e poderes</h3><ul>${ch}</ul>
+<h3>Exemplos de jogada</h3><p>Topo é o Verde 5: você pode jogar qualquer verde, qualquer 5, ou um Boitatá. Topo é a Iara azul: vale outra Iara de qualquer cor.</p>
+<h3>Situações especiais</h3><p>Com 2 jogadores, Curupira funciona como Pular. O Boitatá pode ser jogado a qualquer momento. Se o monte acabar, o descarte é embaralhado. Com uma carta na mão, clique em <b>FOLCLORE!</b> a tempo; se esquecer, compre 2 cartas.</p>
+<h3>Como vencer</h3><p>Jogue sua última carta antes dos outros.</p><button onclick="document.getElementById('modal').style.display='none'">Fechar</button>`;$("modal").style.display="flex"}
+$("go").onclick=begin;
+$("snd").onclick=e=>{mute=!mute;e.target.textContent="Som: "+(mute?"desligado":"ligado")};
+</script></body></html>

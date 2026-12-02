@@ -1,0 +1,38 @@
+@keyframes animation-appear{
+    0%{
+        opacity:0;
+    }
+    100%{
+        opacity:1;
+    }
+}
+
+@keyframes animation-move-from-left{
+    0%{
+        margin-left:-200px;
+    }
+    100%{
+        margin-left:0;
+    }
+}
+
+@keyframes animation-move-from-right{
+    0%{
+        margin-left:200px;
+    }
+    100%{
+        margin-left:0;
+    }
+}
+
+@keyframes animation-pop{
+    0%{
+        transform:scale(1, 1);
+    }
+    50%{
+        transform:scale(1.3, 1.3);
+    }
+    100%{
+        transform:scale(1, 1);
+    }
+}

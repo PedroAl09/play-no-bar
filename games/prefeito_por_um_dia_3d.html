@@ -1,0 +1,2803 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PREFEITO POR UM DIA 🇧🇷 - Simulador Urbano 3D</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body, html {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: #0f172a;
+    }
+    .font-display { font-family: 'Fredoka', sans-serif; }
+    #game-canvas {
+      position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1;
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.84);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    .glass-card {
+      background: rgba(30, 41, 59, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .btn-br {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+    }
+    .btn-br:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+    }
+    .btn-br:active:not(:disabled) {
+      transform: translateY(1px) scale(0.98);
+    }
+    /* Floating 3D world pins projected to 2D */
+    .world-marker {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      cursor: pointer;
+      z-index: 12;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+      animation: floatPin 2.2s ease-in-out infinite;
+    }
+    .world-marker:hover {
+      transform: translate(-50%, -108%) scale(1.08);
+      z-index: 20;
+    }
+    @keyframes floatPin {
+      0%, 100% { margin-top: 0px; }
+      50% { margin-top: -6px; }
+    }
+    @keyframes pulseUrgent {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+    }
+    .urgent-ring { animation: pulseUrgent 1.5s infinite; }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.7); }
+  </style>
+</head>
+<body class="text-slate-100">
+
+  <!-- 3D WebGL Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- 3D Projected World Markers Layer -->
+  <div id="world-markers-layer" class="fixed inset-0 pointer-events-none overflow-hidden z-10"></div>
+
+  <!-- TOAST / PLANTÃO DA CIDADE -->
+  <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <!-- ================= MENU PRINCIPAL ================= -->
+  <div id="screen-menu" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-gradient-to-b from-slate-950/55 via-slate-900/35 to-slate-950/75">
+    <div class="glass-panel rounded-3xl p-6 sm:p-8 max-w-lg w-full text-center relative overflow-hidden">
+      <div class="absolute -top-12 -right-12 w-36 h-36 bg-emerald-500/20 rounded-full blur-2xl"></div>
+      <div class="absolute -bottom-12 -left-12 w-36 h-36 bg-amber-400/20 rounded-full blur-2xl"></div>
+
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-bold uppercase tracking-wider mb-3">
+        <span>🇧🇷 Simulador Urbano 3D</span>
+        <span>•</span>
+        <span>Vila Cajuína</span>
+      </div>
+
+      <h1 class="font-display text-4xl sm:text-5xl font-bold tracking-tight text-white drop-shadow-md leading-tight">
+        PREFEITO <span class="text-amber-400">POR UM DIA</span>
+      </h1>
+      <p class="text-slate-300 text-sm sm:text-base mt-2 mb-6">
+        Assuma a Prefeitura das <strong class="text-white">08h às 18h</strong>. Resolva buracos, caos no trânsito, invasão de capivaras e falta de merenda antes que a cidade vire meme nacional!
+      </p>
+
+      <div class="flex flex-col gap-3">
+        <button id="btn-start-game" class="btn-br w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 text-white font-display text-xl font-bold shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2">
+          <span>🏛️</span> JOGAR MANDATO
+        </button>
+
+        <button id="btn-continue-game" class="hidden btn-br w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-display text-lg font-bold shadow-lg flex items-center justify-center gap-2">
+          <span>💾</span> CONTINUAR MANDATO SALVO
+        </button>
+
+        <div class="grid grid-cols-2 gap-3">
+          <button id="btn-how-to-play" class="btn-br py-3 px-4 rounded-2xl bg-slate-800/90 hover:bg-slate-700/90 border border-slate-600/50 text-slate-100 font-bold text-sm flex items-center justify-center gap-2">
+            <span>📖</span> COMO JOGAR
+          </button>
+          <button id="btn-open-settings-menu" class="btn-br py-3 px-4 rounded-2xl bg-slate-800/90 hover:bg-slate-700/90 border border-slate-600/50 text-slate-100 font-bold text-sm flex items-center justify-center gap-2">
+            <span>⚙️</span> CONFIGURAÇÕES
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-slate-400">
+        <span>🖱️ Arraste: Girar Câmera | Scroll: Zoom</span>
+        <span>⌨️ WASD / Setas: Mover</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= HUD PRINCIPAL ================= -->
+  <div id="hud-main" class="hidden fixed inset-0 pointer-events-none z-20 flex flex-col justify-between p-2.5 sm:p-4">
+    <!-- TOP BAR -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
+      <!-- Indicadores -->
+      <div class="glass-panel rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5 flex flex-wrap items-center gap-3 sm:gap-5">
+        <!-- Orçamento -->
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-base sm:text-lg">💰</div>
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Orçamento</div>
+            <div id="hud-budget" class="text-sm sm:text-base font-extrabold text-emerald-400">R$ 50.000</div>
+          </div>
+        </div>
+
+        <div class="h-7 w-px bg-white/10 hidden sm:block"></div>
+
+        <!-- Popularidade -->
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-base sm:text-lg">⭐</div>
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Popularidade</div>
+            <div class="flex items-center gap-1.5">
+              <span id="hud-popularity" class="text-sm sm:text-base font-extrabold text-amber-300">55%</span>
+              <div class="w-12 sm:w-16 h-2 bg-slate-800 rounded-full overflow-hidden">
+                <div id="bar-popularity" class="h-full bg-amber-400 transition-all duration-300" style="width: 55%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="h-7 w-px bg-white/10 hidden sm:block"></div>
+
+        <!-- Satisfação -->
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-base sm:text-lg">😊</div>
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Satisfação</div>
+            <div class="flex items-center gap-1.5">
+              <span id="hud-satisfaction" class="text-sm sm:text-base font-extrabold text-sky-300">60%</span>
+              <div class="w-12 sm:w-16 h-2 bg-slate-800 rounded-full overflow-hidden">
+                <div id="bar-satisfaction" class="h-full bg-sky-400 transition-all duration-300" style="width: 60%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Relógio & Fase do Dia -->
+      <div class="glass-panel rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5 flex items-center gap-3 ml-auto">
+        <div class="text-right">
+          <div id="hud-phase" class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-amber-300">Início do Expediente</div>
+          <div class="flex items-center justify-end gap-1.5">
+            <span class="text-base">🕒</span>
+            <span id="hud-clock" class="font-display text-lg sm:text-xl font-bold text-white">08:00</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-speed-toggle" title="Velocidade do Tempo" class="btn-br px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-extrabold text-amber-300">
+            1x ▶
+          </button>
+          <button id="btn-pause-game" title="Pausar Jogo" class="btn-br p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-sm">
+            ⏸️
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MIDDLE LEFT: MISSÕES -->
+    <div class="my-auto flex flex-col items-start pointer-events-none max-w-xs w-full">
+      <div class="glass-panel rounded-2xl p-3 pointer-events-auto w-full">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
+            📋 Missões do Mandato
+          </span>
+          <button id="btn-toggle-missions" class="text-xs text-slate-400 hover:text-white px-1.5 py-0.5 rounded bg-white/5">Ocultar</button>
+        </div>
+        <div id="hud-missions-list" class="flex flex-col gap-2 max-h-56 overflow-y-auto pr-1 text-xs">
+          <!-- Preenchido via JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM BAR: AÇÕES RÁPIDAS & CÂMERA -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
+      <!-- Botões Principais -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-open-cityhall" class="btn-br px-4 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-bold text-xs sm:text-sm shadow-lg flex items-center gap-2 border border-emerald-400/30">
+          <span>🏛️</span>
+          <span>Gabinete da Prefeitura</span>
+          <span id="badge-incidents" class="px-2 py-0.5 rounded-full bg-red-500 text-white text-xs font-extrabold">1</span>
+        </button>
+
+        <button id="btn-open-minigames" class="btn-br px-4 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg flex items-center gap-2">
+          <span>🎮</span>
+          <span>Operações & Minigames</span>
+        </button>
+      </div>
+
+      <!-- Atalhos de Câmera & Salvar -->
+      <div class="glass-panel rounded-2xl p-1.5 flex items-center gap-1.5 ml-auto">
+        <button data-cam="overview" class="cam-preset btn-br px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold" title="Visão Geral">🗺️ Cidade</button>
+        <button data-cam="cityhall" class="cam-preset btn-br px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold" title="Prefeitura">🏛️</button>
+        <button data-cam="plaza" class="cam-preset btn-br px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold" title="Praça Central">🌳</button>
+        <button data-cam="school" class="cam-preset btn-br px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold" title="Escola Pública">🏫</button>
+        <button data-cam="crossroad" class="cam-preset btn-br px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold" title="Cruzamento Central">🚦</button>
+        <div class="h-5 w-px bg-white/15 mx-0.5"></div>
+        <button id="btn-save-game" class="btn-br px-2.5 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-sky-300 text-xs font-bold" title="Salvar Progresso">💾 Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= HUD DE MINIGAME ATIVO ================= -->
+  <div id="hud-minigame" class="hidden fixed inset-0 pointer-events-none z-30 flex flex-col justify-between p-3 sm:p-5">
+    <!-- Top Info -->
+    <div class="glass-panel rounded-2xl p-3.5 sm:p-4 max-w-3xl w-full mx-auto pointer-events-auto border-2 border-amber-400/50">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">Operação Especial em Campo</span>
+          <h2 id="mg-title" class="font-display text-xl sm:text-2xl font-bold text-white">Operação Tapa-Buraco</h2>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="px-3 py-1.5 rounded-xl bg-slate-900/90 border border-white/10 text-center">
+            <div class="text-[10px] text-slate-400 uppercase font-bold">Progresso</div>
+            <div id="mg-progress" class="font-display text-base sm:text-lg font-bold text-emerald-400">0 / 5</div>
+          </div>
+          <div class="px-3 py-1.5 rounded-xl bg-slate-900/90 border border-white/10 text-center">
+            <div class="text-[10px] text-slate-400 uppercase font-bold">Tempo</div>
+            <div id="mg-timer" class="font-display text-base sm:text-lg font-bold text-amber-300">45s</div>
+          </div>
+          <button id="btn-quit-minigame" class="btn-br px-3 py-2 rounded-xl bg-red-500/20 hover:bg-red-500/30 border border-red-400/40 text-red-200 text-xs font-bold">
+            ✖ Sair
+          </button>
+        </div>
+      </div>
+      <p id="mg-instruction" class="text-xs sm:text-sm text-slate-200 mt-2 bg-slate-900/60 px-3 py-2 rounded-xl border border-white/5">
+        Instruções do minigame aparecem aqui.
+      </p>
+      <!-- Controles dinâmicos específicos de cada minigame -->
+      <div id="mg-controls" class="mt-2.5 flex flex-wrap items-center justify-center gap-2"></div>
+    </div>
+
+    <!-- Bottom tip -->
+    <div class="mx-auto glass-panel px-4 py-2 rounded-full text-xs text-slate-300 pointer-events-auto">
+      💡 Clique diretamente nos elementos 3D iluminados na cena ou use os botões de ação acima!
+    </div>
+  </div>
+
+  <!-- ================= MODAL: GABINETE DA PREFEITURA ================= -->
+  <div id="modal-cityhall" class="hidden fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-6 bg-slate-950/70 backdrop-blur-sm">
+    <div class="glass-panel rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-white/15">
+      <!-- Header -->
+      <div class="p-4 sm:p-6 border-b border-white/10 flex items-center justify-between bg-slate-900/60">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-2xl">🏛️</div>
+          <div>
+            <h2 class="font-display text-xl sm:text-2xl font-bold text-white">Gabinete Municipal — Vila Cajuína</h2>
+            <p class="text-xs sm:text-sm text-slate-400">Gerencie crises, aprove obras e responda à população.</p>
+          </div>
+        </div>
+        <button id="btn-close-cityhall" class="btn-br w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-lg font-bold">✕</button>
+      </div>
+
+      <!-- Tabs -->
+      <div class="flex border-b border-white/10 bg-slate-900/40 px-4 pt-2 gap-2 overflow-x-auto">
+        <button data-tab="incidents" class="cityhall-tab px-4 py-2.5 rounded-t-xl font-bold text-xs sm:text-sm bg-emerald-600 text-white">
+          🚨 Ocorrências & Crises
+        </button>
+        <button data-tab="upgrades" class="cityhall-tab px-4 py-2.5 rounded-t-xl font-bold text-xs sm:text-sm text-slate-300 hover:bg-white/5">
+          🏗️ Obras & Infraestrutura
+        </button>
+        <button data-tab="complaints" class="cityhall-tab px-4 py-2.5 rounded-t-xl font-bold text-xs sm:text-sm text-slate-300 hover:bg-white/5">
+          📢 Ouvidoria do Povo
+        </button>
+      </div>
+
+      <!-- Content -->
+      <div id="cityhall-content" class="p-4 sm:p-6 overflow-y-auto flex-1 space-y-4">
+        <!-- Preenchido via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: CENTRAL DE MINIGAMES ================= -->
+  <div id="modal-minigames" class="hidden fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-6 bg-slate-950/70 backdrop-blur-sm">
+    <div class="glass-panel rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="p-5 border-b border-white/10 flex items-center justify-between bg-slate-900/60">
+        <div>
+          <h2 class="font-display text-xl sm:text-2xl font-bold text-amber-400">🎮 Operações de Campo (Minigames 3D)</h2>
+          <p class="text-xs sm:text-sm text-slate-300">Coloque a mão na massa para economizar verba e ganhar muita popularidade!</p>
+        </div>
+        <button id="btn-close-minigames" class="btn-br w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-lg font-bold">✕</button>
+      </div>
+      <div id="minigames-list" class="p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <!-- Preenchido via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: DIÁLOGO COM MORADOR (NPC) ================= -->
+  <div id="modal-npc" class="hidden fixed inset-0 z-40 flex items-end sm:items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+    <div class="glass-panel rounded-3xl max-w-lg w-full p-5 sm:p-6 border border-amber-400/30 shadow-2xl">
+      <div class="flex items-center gap-3.5 mb-3">
+        <div id="npc-avatar" class="w-14 h-14 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-3xl">🧑</div>
+        <div>
+          <span id="npc-role" class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">Morador</span>
+          <h3 id="npc-name" class="font-display text-xl font-bold text-white">Seu Zé</h3>
+        </div>
+      </div>
+      <div id="npc-dialogue" class="glass-card rounded-2xl p-4 text-sm text-slate-200 leading-relaxed mb-4 italic">
+        "Prefeito, esse buraco aqui na frente já tem até CEP próprio!"
+      </div>
+      <div id="npc-options" class="flex flex-col gap-2">
+        <!-- Opções de resposta -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: COMO JOGAR ================= -->
+  <div id="modal-howto" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="glass-panel rounded-3xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="p-5 border-b border-white/10 flex items-center justify-between">
+        <h2 class="font-display text-2xl font-bold text-emerald-400">📖 Manual do Prefeito</h2>
+        <button id="btn-close-howto" class="btn-br w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 font-bold">✕</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 text-sm text-slate-300">
+        <div class="glass-card p-4 rounded-2xl">
+          <h3 class="font-bold text-white text-base mb-1">🎯 Seu Objetivo (08h às 18h)</h3>
+          <p>Sobreviva a um dia inteiro administrando <strong>Vila Cajuína</strong>. Equilibre <strong>Orçamento (R$)</strong>, <strong>Popularidade (%)</strong> e <strong>Satisfação (%)</strong>. Se a popularidade ou satisfação zerarem, você sofre impeachment!</p>
+        </div>
+        <div class="glass-card p-4 rounded-2xl">
+          <h3 class="font-bold text-white text-base mb-1">🕹️ Controles 3D</h3>
+          <ul class="list-disc list-inside space-y-1">
+            <li><strong>Girar Câmera:</strong> Clique e arraste com o botão esquerdo do mouse (ou toque na tela).</li>
+            <li><strong>Mover pela Cidade:</strong> Use <code>W A S D</code>, <code>Setas</code> ou arraste com o botão direito.</li>
+            <li><strong>Zoom:</strong> Roda do mouse (Scroll) ou pinça no celular.</li>
+            <li><strong>Interagir:</strong> Clique nos balões flutuantes acima de prédios, crises e moradores.</li>
+          </ul>
+        </div>
+        <div class="glass-card p-4 rounded-2xl">
+          <h3 class="font-bold text-white text-base mb-1">🎮 Os 5 Minigames de Campo</h3>
+          <p>Você pode resolver crises gastando dinheiro no Gabinete ou ir pessoalmente resolver nos 5 minigames 3D: <strong>Operação Tapa-Buraco</strong>, <strong>Caos no Trânsito</strong>, <strong>Festa Municipal</strong>, <strong>Invasão de Capivaras</strong> e <strong>Merenda Escolar</strong>.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: CONFIGURAÇÕES ================= -->
+  <div id="modal-settings" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="font-display text-2xl font-bold text-white">⚙️ Configurações</h2>
+        <button id="btn-close-settings" class="btn-br w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 font-bold">✕</button>
+      </div>
+      <div class="space-y-4 text-sm">
+        <div class="flex items-center justify-between glass-card p-3.5 rounded-2xl">
+          <div>
+            <div class="font-bold text-white">🔊 Efeitos Sonoros</div>
+            <div class="text-xs text-slate-400">Buzinas, moedas, apitos e obras</div>
+          </div>
+          <input type="checkbox" id="opt-sfx" checked class="w-5 h-5 accent-emerald-500 cursor-pointer" />
+        </div>
+        <div class="flex items-center justify-between glass-card p-3.5 rounded-2xl">
+          <div>
+            <div class="font-bold text-white">🎶 Trilha Bossa/Samba Leve</div>
+            <div class="text-xs text-slate-400">Música ambiente procedural</div>
+          </div>
+          <input type="checkbox" id="opt-music" checked class="w-5 h-5 accent-emerald-500 cursor-pointer" />
+        </div>
+        <div class="flex items-center justify-between glass-card p-3.5 rounded-2xl">
+          <div>
+            <div class="font-bold text-white">☀️ Sombras 3D Alta Qualidade</div>
+            <div class="text-xs text-slate-400">Desative se o PC estiver lento</div>
+          </div>
+          <input type="checkbox" id="opt-shadows" checked class="w-5 h-5 accent-emerald-500 cursor-pointer" />
+        </div>
+      </div>
+      <button id="btn-save-settings" class="btn-br w-full mt-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 font-bold text-white">
+        Confirmar
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= TELA DE PAUSA ================= -->
+  <div id="modal-pause" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+    <div class="glass-panel rounded-3xl max-w-sm w-full p-6 text-center space-y-3">
+      <div class="text-4xl">⏸️</div>
+      <h2 class="font-display text-2xl font-bold text-white">Expediente Pausado</h2>
+      <p class="text-xs text-slate-400 pb-2">O relógio da cidade está parado.</p>
+      <button id="btn-resume-game" class="btn-br w-full py-3 rounded-2xl bg-emerald-600 font-bold text-white">▶ Continuar</button>
+      <button id="btn-pause-settings" class="btn-br w-full py-3 rounded-2xl bg-slate-800 border border-white/10 font-bold text-slate-200">⚙️ Configurações</button>
+      <button id="btn-restart-game" class="btn-br w-full py-3 rounded-2xl bg-amber-600/90 font-bold text-white">🔄 Reiniciar Dia</button>
+      <button id="btn-back-menu" class="btn-br w-full py-3 rounded-2xl bg-red-600/80 font-bold text-white">🏠 Voltar ao Menu</button>
+    </div>
+  </div>
+
+  <!-- ================= TELA FINAL (DIÁRIO OFICIAL) ================= -->
+  <div id="screen-gameover" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/85 backdrop-blur-md">
+    <div class="glass-panel rounded-3xl max-w-2xl w-full max-h-[92vh] overflow-y-auto p-6 sm:p-8 border-2 border-amber-400/40">
+      <div class="text-center border-b border-white/15 pb-4">
+        <div class="text-xs font-extrabold uppercase tracking-widest text-amber-400">📰 Diário Oficial de Vila Cajuína • Edição Extra</div>
+        <h2 id="end-reason-title" class="font-display text-3xl sm:text-4xl font-bold text-white mt-1">Fim do Mandato de 1 Dia!</h2>
+        <div class="mt-3 inline-block px-5 py-2 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-display text-xl sm:text-2xl font-bold shadow-lg" id="end-rank-title">
+          🏆 PREFEITO LENDA
+        </div>
+        <p id="end-rank-desc" class="text-sm text-slate-300 mt-2 max-w-lg mx-auto">
+          Você transformou a cidade em um paraíso em apenas 10 horas!
+        </p>
+      </div>
+
+      <!-- Métricas Finais -->
+      <div class="grid grid-cols-3 gap-3 my-5">
+        <div class="glass-card p-3 rounded-2xl text-center">
+          <div class="text-xs text-slate-400">Orçamento Final</div>
+          <div id="end-budget" class="font-display text-lg sm:text-xl font-bold text-emerald-400">R$ 32.000</div>
+        </div>
+        <div class="glass-card p-3 rounded-2xl text-center">
+          <div class="text-xs text-slate-400">Popularidade</div>
+          <div id="end-pop" class="font-display text-lg sm:text-xl font-bold text-amber-300">78%</div>
+        </div>
+        <div class="glass-card p-3 rounded-2xl text-center">
+          <div class="text-xs text-slate-400">Satisfação</div>
+          <div id="end-sat" class="font-display text-lg sm:text-xl font-bold text-sky-300">81%</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm mb-6">
+        <div class="glass-card p-4 rounded-2xl">
+          <div class="font-bold text-emerald-400 mb-1.5">✅ Balanço Positivo</div>
+          <ul id="end-good-list" class="space-y-1 text-slate-300"></ul>
+        </div>
+        <div class="glass-card p-4 rounded-2xl">
+          <div class="font-bold text-rose-400 mb-1.5">⚠️ Manchetes Polêmicas</div>
+          <ul id="end-bad-list" class="space-y-1 text-slate-300"></ul>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-3">
+        <button id="btn-play-again" class="btn-br flex-1 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 font-display text-lg font-bold text-white shadow-lg">
+          🔄 NOVO MANDATO
+        </button>
+        <button id="btn-end-menu" class="btn-br py-3.5 px-6 rounded-2xl bg-slate-800 border border-white/15 font-bold text-slate-200">
+          🏠 Menu Principal
+        </button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/**
+ * ============================================================================
+ * PREFEITO POR UM DIA 🇧🇷 - ENGINE 3D & SIMULAÇÃO MUNICIPAL COMPLETA
+ * ============================================================================
+ */
+
+// ==================== 1. SISTEMA DE ÁUDIO PROCEDURAL (WEB AUDIO) ====================
+class SoundEngine {
+  constructor() {
+    this.ctx = null;
+    this.sfxEnabled = true;
+    this.musicEnabled = true;
+    this.musicInterval = null;
+    this.beatStep = 0;
+  }
+
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  }
+
+  playTone(freq, type = 'sine', duration = 0.15, vol = 0.12, slideTo = null) {
+    if (!this.sfxEnabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+
+  playClick() { this.playTone(520, 'triangle', 0.08, 0.1, 680); }
+  playSuccess() {
+    this.playTone(523.25, 'triangle', 0.12, 0.14);
+    setTimeout(() => this.playTone(659.25, 'triangle', 0.12, 0.14), 90);
+    setTimeout(() => this.playTone(783.99, 'triangle', 0.22, 0.16), 180);
+  }
+  playAlert() {
+    this.playTone(440, 'sawtooth', 0.14, 0.09, 340);
+    setTimeout(() => this.playTone(440, 'sawtooth', 0.14, 0.09, 340), 160);
+  }
+  playCoin() {
+    this.playTone(987.77, 'sine', 0.09, 0.12);
+    setTimeout(() => this.playTone(1318.5, 'sine', 0.2, 0.12), 80);
+  }
+  playHorn() {
+    this.playTone(320, 'sawtooth', 0.22, 0.08);
+    this.playTone(400, 'sawtooth', 0.22, 0.07);
+  }
+  playWhistle() {
+    this.playTone(2400, 'sine', 0.18, 0.08, 2850);
+  }
+  playThud() {
+    this.playTone(130, 'square', 0.14, 0.14, 45);
+  }
+
+  startMusic() {
+    if (this.musicInterval) clearInterval(this.musicInterval);
+    // Bossa/Samba-inspired gentle bass & chord pulse
+    const bassNotes = [130.81, 164.81, 196.00, 164.81, 146.83, 174.61, 220.00, 196.00];
+    this.musicInterval = setInterval(() => {
+      if (!this.musicEnabled || !gameState.started || gameState.paused) return;
+      this.init();
+      if (!this.ctx) return;
+      const note = bassNotes[this.beatStep % bassNotes.length];
+      this.playMusicNote(note, 0.22, 0.035);
+      if (this.beatStep % 2 === 1) {
+        this.playMusicNote(note * 2.5, 0.09, 0.018);
+      }
+      this.beatStep++;
+    }, 340);
+  }
+
+  playMusicNote(freq, dur, vol) {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.0005, now + dur);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + dur);
+  }
+}
+
+const sound = new SoundEngine();
+
+// ==================== 2. ESTADO GLOBAL DO JOGO ====================
+const INITIAL_STATE = () => ({
+  started: false,
+  paused: false,
+  gameOver: false,
+  timeMinutes: 8 * 60, // 08:00 = 480
+  timeSpeed: 1, // 1x or 2x
+  budget: 50000,
+  popularity: 55,
+  satisfaction: 60,
+  problemsSolved: 0,
+  missionsCompleted: 0,
+  capybarasSaved: 0,
+  goodLog: ['Assumiu a Prefeitura de Vila Cajuína com entusiasmo!'],
+  badLog: [],
+  triggeredMilestones: {},
+  upgrades: {
+    asphalt: false,
+    led: false,
+    buses: false,
+    health: false,
+    wifi: false
+  },
+  incidents: [],
+  missions: [
+    {
+      id: 'm_potholes',
+      title: 'Operação Tapa-Buraco',
+      desc: 'Conserte os buracos na Av. Brasil (Minigame 1).',
+      deadline: 13 * 60,
+      rewardText: '+12% Pop, +10% Sat',
+      done: false,
+      failed: false,
+      minigame: 'potholes'
+    },
+    {
+      id: 'm_lunch',
+      title: 'Merenda na Hora Certa',
+      desc: 'Sirva os alunos da Escola Municipal antes das 14h.',
+      deadline: 14 * 60 + 30,
+      rewardText: '+15% Sat, +10% Pop',
+      done: false,
+      failed: false,
+      minigame: 'lunch'
+    },
+    {
+      id: 'm_capybara',
+      title: 'Resgate das Capivaras',
+      desc: 'Proteja as capivaras na Praça Central a partir das 14h.',
+      deadline: 16 * 60 + 30,
+      rewardText: '+18% Pop, Título Especial',
+      done: false,
+      failed: false,
+      minigame: 'capybaras'
+    },
+    {
+      id: 'm_festival',
+      title: 'Grande Festa de Vila Cajuína',
+      desc: 'Organize e salve a festa municipal às 16h.',
+      deadline: 18 * 60,
+      rewardText: '+20% Pop, +15% Sat',
+      done: false,
+      failed: false,
+      minigame: 'festival'
+    }
+  ],
+  complaints: [
+    {
+      id: 'c1',
+      author: 'Dona Neide (Aposentada)',
+      text: 'Prefeito, o ônibus 402 passa tão rápido que nem o vento acompanha! Coloca mais abrigo no ponto!',
+      answered: false
+    },
+    {
+      id: 'c2',
+      author: 'Júnior Gamer',
+      text: 'Cadê o Wi-Fi grátis na praça que prometeram na campanha? Tô usando 3G movido a reza!',
+      answered: false
+    },
+    {
+      id: 'c3',
+      author: 'Seu Armando (Padaria)',
+      text: 'Tem uma capivara olhando meus pães de queijo pela vitrine desde 7 da manhã. Ela vai pagar?',
+      answered: false
+    }
+  ],
+  activeMinigame: null
+});
+
+let gameState = INITIAL_STATE();
+
+// ==================== 3. CONFIGURAÇÃO THREE.JS & CENA 3D ====================
+const canvas = document.getElementById('game-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.FogExp2(0x9bd7f2, 0.0042);
+
+const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.5, 450);
+
+// Câmera orbital customizada suave
+const camControl = {
+  target: new THREE.Vector3(0, 0, 0),
+  desiredTarget: new THREE.Vector3(0, 0, 0),
+  theta: Math.PI / 4,
+  desiredTheta: Math.PI / 4,
+  phi: 0.92,
+  desiredPhi: 0.92,
+  radius: 68,
+  desiredRadius: 68,
+  isDragging: false,
+  dragButton: 0,
+  lastX: 0,
+  lastY: 0,
+  keys: {}
+};
+
+function setCameraPreset(preset) {
+  switch (preset) {
+    case 'overview':
+      camControl.desiredTarget.set(0, 0, 0);
+      camControl.desiredRadius = 72;
+      camControl.desiredPhi = 0.92;
+      break;
+    case 'cityhall':
+      camControl.desiredTarget.set(-22, 2, -22);
+      camControl.desiredRadius = 28;
+      camControl.desiredPhi = 0.85;
+      break;
+    case 'plaza':
+      camControl.desiredTarget.set(20, 1, -20);
+      camControl.desiredRadius = 28;
+      camControl.desiredPhi = 0.82;
+      break;
+    case 'school':
+      camControl.desiredTarget.set(-22, 1, 22);
+      camControl.desiredRadius = 26;
+      camControl.desiredPhi = 0.82;
+      break;
+    case 'crossroad':
+      camControl.desiredTarget.set(0, 0, 0);
+      camControl.desiredRadius = 27;
+      camControl.desiredPhi = 0.78;
+      break;
+  }
+}
+
+// Iluminação
+const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x3f6212, 0.78);
+scene.add(hemiLight);
+
+const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
+sunLight.position.set(45, 70, 35);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.width = 2048;
+sunLight.shadow.mapSize.height = 2048;
+sunLight.shadow.camera.near = 10;
+sunLight.shadow.camera.far = 180;
+const d = 68;
+sunLight.shadow.camera.left = -d;
+sunLight.shadow.camera.right = d;
+sunLight.shadow.camera.top = d;
+sunLight.shadow.camera.bottom = -d;
+sunLight.shadow.bias = -0.0005;
+scene.add(sunLight);
+
+// Grupos principais da cena
+const worldGroup = new THREE.Group();
+scene.add(worldGroup);
+
+const minigameGroup = new THREE.Group();
+scene.add(minigameGroup);
+
+// Arrays de entidades animadas
+const vehicles = [];
+const pedestrians = [];
+const npcs = [];
+const trafficLights = { ns: [], ew: [], state: 'NS_GREEN', timer: 0 };
+const streetLamps = [];
+const clouds = [];
+const ambientCapybaras = [];
+const worldMarkers = []; // { id, pos: Vector3, label, icon, color, onClick, visibleFn }
+
+// ==================== 4. CONSTRUÇÃO DA CIDADE BRASILEIRA 3D ====================
+function mat(color, roughness = 0.75, metalness = 0.05) {
+  return new THREE.MeshStandardMaterial({ color, roughness, metalness });
+}
+
+function createBox(w, h, d, material, x = 0, y = 0, z = 0, castShadow = true, receiveShadow = true) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = castShadow;
+  mesh.receiveShadow = receiveShadow;
+  return mesh;
+}
+
+function buildCity() {
+  // Base verde da cidade
+  const ground = createBox(170, 1, 170, mat(0x4d7c0f, 0.9), 0, -0.5, 0, false, true);
+  worldGroup.add(ground);
+
+  // Calçadas dos 4 quarteirões principais
+  const blockCoords = [
+    [-24, -24], [24, -24], [-24, 24], [24, 24]
+  ];
+  blockCoords.forEach(([bx, bz]) => {
+    const sidewalk = createBox(36, 0.25, 36, mat(0xd6d3d1, 0.85), bx, 0.125, bz, false, true);
+    worldGroup.add(sidewalk);
+    const lawn = createBox(33, 0.28, 33, mat(0x65a30d, 0.9), bx, 0.14, bz, false, true);
+    worldGroup.add(lawn);
+  });
+
+  // Ruas e Avenidas principais (Cruzamento central em 0,0 + anel externo)
+  const roadMat = mat(0x334155, 0.85);
+  // Avenida Norte-Sul (X = 0)
+  worldGroup.add(createBox(12, 0.12, 130, roadMat, 0, 0.06, 0, false, true));
+  // Avenida Leste-Oeste (Z = 0)
+  worldGroup.add(createBox(130, 0.12, 12, roadMat, 0, 0.06, 0, false, true));
+  // Ruas periféricas
+  worldGroup.add(createBox(10, 0.12, 116, roadMat, -48, 0.06, 0, false, true));
+  worldGroup.add(createBox(10, 0.12, 116, roadMat, 48, 0.06, 0, false, true));
+  worldGroup.add(createBox(116, 0.12, 10, roadMat, 0, 0.06, -48, false, true));
+  worldGroup.add(createBox(116, 0.12, 10, roadMat, 0, 0.06, 48, false, true));
+
+  // Faixas amarelas centrais & Faixas de pedestre
+  const stripeMat = mat(0xfacc15, 0.6);
+  const whiteMat = mat(0xf8fafc, 0.6);
+  for (let i = -54; i <= 54; i += 6) {
+    if (Math.abs(i) > 8) {
+      worldGroup.add(createBox(0.35, 0.14, 2.8, stripeMat, 0, 0.07, i, false, false));
+      worldGroup.add(createBox(2.8, 0.14, 0.35, stripeMat, i, 0.07, 0, false, false));
+    }
+  }
+  // Faixas de pedestre no cruzamento central
+  for (let offset = -4.2; offset <= 4.2; offset += 1.4) {
+    worldGroup.add(createBox(0.7, 0.14, 2.4, whiteMat, offset, 0.07, -7.5, false, false));
+    worldGroup.add(createBox(0.7, 0.14, 2.4, whiteMat, offset, 0.07, 7.5, false, false));
+    worldGroup.add(createBox(2.4, 0.14, 0.7, whiteMat, -7.5, 0.07, offset, false, false));
+    worldGroup.add(createBox(2.4, 0.14, 0.7, whiteMat, 7.5, 0.07, offset, false, false));
+  }
+
+  // ---- QUARTEIRÃO NOROESTE (-24, -24): PREFEITURA MUNICIPAL ----
+  buildPrefeitura(-22, -22);
+
+  // ---- QUARTEIRÃO NORDESTE (24, -24): PRAÇA CENTRAL ----
+  buildPracaCentral(22, -22);
+
+  // ---- QUARTEIRÃO SUDOESTE (-24, 24): ESCOLA PÚBLICA & QUADRA ----
+  buildEscolaEQuadra(-22, 22);
+
+  // ---- QUARTEIRÃO SUDESTE (24, 24): HOSPITAL, MERCADINHO & PRÉDIOS ----
+  buildHospitalEComercio(22, 22);
+
+  // ---- SEMÁFOROS NO CRUZAMENTO CENTRAL ----
+  buildTrafficLight(-6.8, -6.8, 'ns');
+  buildTrafficLight(6.8, 6.8, 'ns');
+  buildTrafficLight(6.8, -6.8, 'ew');
+  buildTrafficLight(-6.8, 6.8, 'ew');
+
+  // ---- PONTOS DE ÔNIBUS & POSTES DE LUZ ----
+  buildBusStop(-8.2, -18, 0);
+  buildBusStop(8.2, 18, Math.PI);
+  buildBusStop(18, -8.2, -Math.PI / 2);
+
+  const lampPositions = [
+    [-7, -14], [7, -14], [-7, 14], [7, 14],
+    [-14, -7], [14, -7], [-14, 7], [14, 7],
+    [-34, -7], [34, -7], [-34, 7], [34, 7]
+  ];
+  lampPositions.forEach(([lx, lz]) => buildStreetLamp(lx, lz));
+
+  // ---- NUVENS ESTILIZADAS ----
+  for (let i = 0; i < 8; i++) {
+    const cloud = new THREE.Group();
+    const cMat = mat(0xffffff, 0.9);
+    cloud.add(createBox(6, 2.2, 4, cMat, 0, 0, 0, false, false));
+    cloud.add(createBox(4, 2.8, 3.2, cMat, 1.8, 0.8, 0.4, false, false));
+    cloud.add(createBox(3.5, 2, 3, cMat, -2, 0.4, -0.3, false, false));
+    cloud.position.set((Math.random() - 0.5) * 140, 28 + Math.random() * 8, (Math.random() - 0.5) * 140);
+    worldGroup.add(cloud);
+    clouds.push(cloud);
+  }
+}
+
+function buildPrefeitura(x, z) {
+  const g = new THREE.Group();
+  g.position.set(x, 0.25, z);
+
+  // Escadaria
+  g.add(createBox(12, 0.5, 4, mat(0xe2e8f0), 0, 0.25, 6.5));
+  g.add(createBox(10, 0.5, 2.5, mat(0xf1f5f9), 0, 0.65, 6.0));
+
+  // Corpo principal
+  g.add(createBox(18, 7.5, 11, mat(0xfef3c7), 0, 4.1, 0));
+  // Frontão clássico
+  g.add(createBox(19, 1.2, 12, mat(0xd97706), 0, 8.2, 0));
+  g.add(createBox(9, 2.2, 11.4, mat(0xfde68a), 0, 9.6, 0));
+
+  // Pilastras brancas
+  for (let px = -5; px <= 5; px += 2.5) {
+    g.add(createBox(0.7, 7, 0.7, mat(0xffffff), px, 4, 5.7));
+  }
+
+  // Porta principal e janelas
+  g.add(createBox(2.6, 4.2, 0.3, mat(0x78350f), 0, 2.6, 5.55));
+  const winMat = mat(0x38bdf8, 0.2, 0.4);
+  [-6.8, 6.8].forEach(wx => {
+    g.add(createBox(2.2, 2.2, 0.3, winMat, wx, 5.2, 5.55));
+    g.add(createBox(2.2, 2.2, 0.3, winMat, wx, 2.4, 5.55));
+  });
+
+  // Mastro com Bandeira do Brasil!
+  g.add(createBox(0.25, 13, 0.25, mat(0x94a3b8), 7.5, 6.5, 7.2));
+  const flagGreen = createBox(3.4, 2.1, 0.12, mat(0x16a34a), 9.2, 11.8, 7.2);
+  const flagYellow = createBox(2.1, 1.3, 0.16, mat(0xfacc15), 9.2, 11.8, 7.2);
+  flagYellow.rotation.z = Math.PI / 6;
+  const flagBlue = createBox(1.0, 1.0, 0.2, mat(0x1d4ed8), 9.2, 11.8, 7.2);
+  g.add(flagGreen, flagYellow, flagBlue);
+
+  worldGroup.add(g);
+
+  worldMarkers.push({
+    id: 'marker_prefeitura',
+    pos: new THREE.Vector3(x, 12.5, z),
+    label: 'Prefeitura Municipal',
+    icon: '🏛️',
+    color: 'bg-emerald-600 border-emerald-300',
+    onClick: () => openCityHallModal('incidents'),
+    visibleFn: () => !gameState.activeMinigame
+  });
+}
+
+function buildPracaCentral(x, z) {
+  const g = new THREE.Group();
+  g.position.set(x, 0.25, z);
+
+  // Calçamento português da praça
+  g.add(createBox(26, 0.15, 26, mat(0xe7e5e4), 0, 0.08, 0, false, true));
+
+  // Chafariz central
+  g.add(createBox(6.5, 0.9, 6.5, mat(0x94a3b8), 0, 0.5, 0));
+  g.add(createBox(5.4, 0.95, 5.4, mat(0x38bdf8, 0.2), 0, 0.55, 0));
+  g.add(createBox(1.4, 2.6, 1.4, mat(0xcbd5e1), 0, 1.5, 0));
+
+  // Bancos de praça
+  const benchMat = mat(0x92400e);
+  g.add(createBox(3.2, 0.6, 1.1, benchMat, 0, 0.4, 6.5));
+  g.add(createBox(3.2, 0.6, 1.1, benchMat, 0, 0.4, -6.5));
+  g.add(createBox(1.1, 0.6, 3.2, benchMat, 6.5, 0.4, 0));
+  g.add(createBox(1.1, 0.6, 3.2, benchMat, -6.5, 0.4, 0));
+
+  // Árvores tropicais (Ipês amarelos e árvores verdes)
+  const treeSpots = [
+    [-9, -9, 0xfacc15], [9, -9, 0x16a34a], [-9, 9, 0x15803d], [9, 9, 0xf472b6],
+    [-10, 0, 0x22c55e], [10, 0, 0x16a34a]
+  ];
+  treeSpots.forEach(([tx, tz, leafColor]) => {
+    const tree = new THREE.Group();
+    tree.position.set(tx, 0, tz);
+    tree.add(createBox(0.9, 3.5, 0.9, mat(0x78350f), 0, 1.75, 0));
+    tree.add(createBox(3.8, 3.2, 3.8, mat(leafColor), 0, 4.4, 0));
+    tree.add(createBox(2.6, 2.0, 2.6, mat(leafColor), 0, 6.2, 0));
+    g.add(tree);
+  });
+
+  // Algumas capivaras tranquilas passeando na praça
+  for (let i = 0; i < 3; i++) {
+    const capy = createCapybaraMesh();
+    capy.position.set(x + (i - 1) * 4, 0.35, z + 5);
+    worldGroup.add(capy);
+    ambientCapybaras.push({
+      mesh: capy,
+      baseX: x,
+      baseZ: z,
+      angle: Math.random() * Math.PI * 2,
+      speed: 1.1 + Math.random() * 0.5
+    });
+  }
+
+  worldGroup.add(g);
+
+  worldMarkers.push({
+    id: 'marker_praca',
+    pos: new THREE.Vector3(x, 7.5, z),
+    label: 'Praça Central',
+    icon: '🌳',
+    color: 'bg-green-600 border-green-300',
+    onClick: () => {
+      if (gameState.timeMinutes >= 14 * 60 && !gameState.missions.find(m => m.id === 'm_capybara').done) {
+        startMinigame('capybaras');
+      } else {
+        setCameraPreset('plaza');
+        showToast('🌳 Praça Central: As capivaras estão tomando sol perto do chafariz.', 'info');
+      }
+    },
+    visibleFn: () => !gameState.activeMinigame
+  });
+}
+
+function buildEscolaEQuadra(x, z) {
+  const g = new THREE.Group();
+  g.position.set(x, 0.25, z);
+
+  // Escola Municipal
+  g.add(createBox(15, 5.5, 9, mat(0xfef08a), -2, 2.75, -4));
+  g.add(createBox(15.8, 0.8, 9.8, mat(0xdc2626), -2, 5.8, -4));
+  g.add(createBox(3, 3.2, 0.3, mat(0x2563eb), -2, 1.6, 0.55));
+  // Placa ESCOLA
+  g.add(createBox(7, 1.2, 0.3, mat(0x1e3a8a), -2, 4.4, 0.6));
+
+  // Quadra Poliesportiva de Futsal
+  g.add(createBox(14, 0.15, 9, mat(0x2563eb), -1, 0.1, 7.5, false, true));
+  g.add(createBox(13.2, 0.18, 0.25, mat(0xffffff), -1, 0.12, 3.3, false, false));
+  g.add(createBox(13.2, 0.18, 0.25, mat(0xffffff), -1, 0.12, 11.7, false, false));
+  g.add(createBox(0.25, 0.18, 8.6, mat(0xffffff), -1, 0.12, 7.5, false, false));
+  // Traves
+  g.add(createBox(0.4, 1.8, 2.6, mat(0xffffff), -7.4, 0.9, 7.5));
+  g.add(createBox(0.4, 1.8, 2.6, mat(0xffffff), 5.4, 0.9, 7.5));
+
+  worldGroup.add(g);
+
+  worldMarkers.push({
+    id: 'marker_escola',
+    pos: new THREE.Vector3(x - 2, 8.2, z - 4),
+    label: 'Escola & Merenda',
+    icon: '🏫',
+    color: 'bg-amber-600 border-amber-300',
+    onClick: () => startMinigame('lunch'),
+    visibleFn: () => !gameState.activeMinigame
+  });
+}
+
+function buildHospitalEComercio(x, z) {
+  const g = new THREE.Group();
+  g.position.set(x, 0.25, z);
+
+  // Posto de Saúde / Hospital Municipal
+  g.add(createBox(12, 7.2, 9, mat(0xf8fafc), -3, 3.6, -5));
+  g.add(createBox(12.6, 0.7, 9.6, mat(0x0284c7), -3, 7.5, -5));
+  // Cruz vermelha na fachada
+  g.add(createBox(2.4, 0.7, 0.3, mat(0xef4444), -3, 5.4, -0.4));
+  g.add(createBox(0.7, 2.4, 0.3, mat(0xef4444), -3, 5.4, -0.4));
+
+  // Mercadinho & Padaria "Pão Quente"
+  g.add(createBox(10, 4.8, 8, mat(0xfb923c), -4, 2.4, 6.5));
+  g.add(createBox(10.6, 0.8, 2.2, mat(0xef4444), -4, 3.8, 11.2)); // Toldo
+
+  // Prédio residencial colorido
+  g.add(createBox(8, 11, 8, mat(0x60a5fa), 8, 5.5, 4));
+  g.add(createBox(8.5, 0.7, 8.5, mat(0x1d4ed8), 8, 11.3, 4));
+
+  worldGroup.add(g);
+}
+
+function buildTrafficLight(x, z, groupKey) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.add(createBox(0.35, 5.2, 0.35, mat(0x1e293b), 0, 2.6, 0));
+  g.add(createBox(0.9, 2.1, 0.9, mat(0x0f172a), 0, 4.6, 0));
+
+  const redBulb = new THREE.Mesh(
+    new THREE.SphereGeometry(0.24, 10, 10),
+    new THREE.MeshBasicMaterial({ color: 0xef4444 })
+  );
+  redBulb.position.set(0, 5.1, 0.45);
+  const greenBulb = new THREE.Mesh(
+    new THREE.SphereGeometry(0.24, 10, 10),
+    new THREE.MeshBasicMaterial({ color: 0x22c55e })
+  );
+  greenBulb.position.set(0, 4.1, 0.45);
+
+  if (groupKey === 'ew') g.rotation.y = Math.PI / 2;
+  g.add(redBulb, greenBulb);
+  worldGroup.add(g);
+  trafficLights[groupKey].push({ redBulb, greenBulb });
+}
+
+function buildBusStop(x, z, rotY) {
+  const g = new THREE.Group();
+  g.position.set(x, 0.25, z);
+  g.rotation.y = rotY;
+  g.add(createBox(0.25, 3.2, 0.25, mat(0x475569), -1.6, 1.6, -0.8));
+  g.add(createBox(0.25, 3.2, 0.25, mat(0x475569), 1.6, 1.6, -0.8));
+  g.add(createBox(3.8, 0.25, 2.0, mat(0x0284c7), 0, 3.2, 0));
+  g.add(createBox(2.8, 0.5, 0.8, mat(0xf59e0b), 0, 0.3, -0.3));
+  worldGroup.add(g);
+}
+
+function buildStreetLamp(x, z) {
+  const g = new THREE.Group();
+  g.position.set(x, 0.25, z);
+  g.add(createBox(0.22, 6.2, 0.22, mat(0x334155), 0, 3.1, 0));
+  const bulb = new THREE.Mesh(
+    new THREE.SphereGeometry(0.38, 8, 8),
+    new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 0.2 })
+  );
+  bulb.position.set(0, 6.3, 0);
+  g.add(bulb);
+  worldGroup.add(g);
+  streetLamps.push(bulb);
+}
+
+// ==================== 5. VEÍCULOS, CAPIVARAS E MORADORES ====================
+function createVehicleMesh(type, color) {
+  const g = new THREE.Group();
+  if (type === 'bus') {
+    g.add(createBox(2.3, 2.4, 5.6, mat(color), 0, 1.5, 0));
+    g.add(createBox(2.35, 0.8, 4.8, mat(0xe0f2fe, 0.2), 0, 1.9, 0));
+    g.add(createBox(2.1, 0.25, 4.2, mat(0xffffff), 0, 2.8, 0));
+  } else if (type === 'ambulance') {
+    g.add(createBox(2.1, 2.0, 4.2, mat(0xffffff), 0, 1.3, 0));
+    g.add(createBox(2.15, 0.45, 4.25, mat(0xef4444), 0, 1.1, 0));
+    const siren = createBox(0.8, 0.3, 0.4, new THREE.MeshBasicMaterial({ color: 0xef4444 }), 0, 2.45, 0.8);
+    g.add(siren);
+    g.userData.siren = siren;
+  } else if (type === 'moto') {
+    g.add(createBox(0.6, 0.8, 1.7, mat(color), 0, 0.65, 0));
+    g.add(createBox(0.55, 0.9, 0.55, mat(0x1e293b), 0, 1.35, -0.1)); // Piloto
+    g.add(createBox(0.58, 0.55, 0.58, mat(0xf97316), 0, 1.95, -0.1)); // Capacete
+  } else {
+    // Carro comum
+    g.add(createBox(1.9, 1.0, 3.4, mat(color), 0, 0.8, 0));
+    g.add(createBox(1.6, 0.85, 1.8, mat(0xf8fafc), 0, 1.65, -0.2));
+  }
+  // Rodas
+  const wheelMat = mat(0x0f172a);
+  const wz = type === 'bus' ? 1.8 : (type === 'moto' ? 0.6 : 1.1);
+  const wx = type === 'moto' ? 0 : 0.95;
+  [-wz, wz].forEach(zPos => {
+    if (wx === 0) {
+      g.add(createBox(0.3, 0.55, 0.55, wheelMat, 0, 0.3, zPos));
+    } else {
+      g.add(createBox(0.25, 0.6, 0.6, wheelMat, -wx, 0.32, zPos));
+      g.add(createBox(0.25, 0.6, 0.6, wheelMat, wx, 0.32, zPos));
+    }
+  });
+  return g;
+}
+
+function createCapybaraMesh() {
+  const g = new THREE.Group();
+  const furMat = mat(0x92400e, 0.85);
+  const snoutMat = mat(0x78350f, 0.9);
+  const eyeMat = mat(0x0f172a, 0.3);
+
+  // Corpo rechonchudo
+  g.add(createBox(0.95, 0.78, 1.45, furMat, 0, 0.55, 0));
+  // Cabeça quadradinha fofa
+  g.add(createBox(0.72, 0.62, 0.75, snoutMat, 0, 0.82, 0.78));
+  // Orelhinhas
+  g.add(createBox(0.16, 0.18, 0.12, snoutMat, -0.28, 1.16, 0.55));
+  g.add(createBox(0.16, 0.18, 0.12, snoutMat, 0.28, 1.16, 0.55));
+  // Olhinhos serenos
+  g.add(createBox(0.1, 0.08, 0.1, eyeMat, -0.37, 0.92, 0.82));
+  g.add(createBox(0.1, 0.08, 0.1, eyeMat, 0.37, 0.92, 0.82));
+  // Patinhas
+  [[-0.3, 0.45], [0.3, 0.45], [-0.3, -0.45], [0.3, -0.45]].forEach(([px, pz]) => {
+    g.add(createBox(0.22, 0.3, 0.22, snoutMat, px, 0.15, pz));
+  });
+  return g;
+}
+
+function createPersonMesh(shirtColor, pantsColor, hatColor = null) {
+  const g = new THREE.Group();
+  const skinMat = mat(0xd99b66);
+  // Pernas
+  g.add(createBox(0.24, 0.75, 0.24, mat(pantsColor), -0.16, 0.38, 0));
+  g.add(createBox(0.24, 0.75, 0.24, mat(pantsColor), 0.16, 0.38, 0));
+  // Tronco
+  g.add(createBox(0.62, 0.82, 0.36, mat(shirtColor), 0, 1.15, 0));
+  // Cabeça
+  g.add(createBox(0.46, 0.46, 0.46, skinMat, 0, 1.82, 0));
+  if (hatColor) {
+    g.add(createBox(0.54, 0.18, 0.54, mat(hatColor), 0, 2.08, 0));
+  }
+  return g;
+}
+
+function populateLivingCity() {
+  // Veículos circulando nas vias
+  const carColors = [0xef4444, 0x3b82f6, 0xfacc15, 0x10b981, 0xa855f7, 0xf97316];
+  // Faixa Norte-Sul (X = 2.6 vai para Norte -Z; X = -2.6 vai para Sul +Z)
+  for (let i = 0; i < 6; i++) {
+    const dir = i % 2 === 0 ? 1 : -1;
+    const type = i === 0 ? 'bus' : (i === 3 ? 'moto' : 'car');
+    const color = type === 'bus' ? 0x0284c7 : carColors[i % carColors.length];
+    const mesh = createVehicleMesh(type, color);
+    const laneX = dir === 1 ? -2.6 : 2.6;
+    const startZ = -50 + i * 18;
+    mesh.position.set(laneX, 0.12, startZ);
+    mesh.rotation.y = dir === 1 ? 0 : Math.PI;
+    worldGroup.add(mesh);
+    vehicles.push({ mesh, axis: 'z', dir, speed: type === 'moto' ? 12 : (type === 'bus' ? 7.5 : 9.5) });
+  }
+
+  // Faixa Leste-Oeste (Z = 2.6 vai para Leste +X; Z = -2.6 vai para Oeste -X)
+  for (let i = 0; i < 6; i++) {
+    const dir = i % 2 === 0 ? 1 : -1;
+    const type = i === 1 ? 'bus' : (i === 4 ? 'moto' : 'car');
+    const color = type === 'bus' ? 0xf59e0b : carColors[(i + 2) % carColors.length];
+    const mesh = createVehicleMesh(type, color);
+    const laneZ = dir === 1 ? 2.6 : -2.6;
+    const startX = -50 + i * 18;
+    mesh.position.set(startX, 0.12, laneZ);
+    mesh.rotation.y = dir === 1 ? Math.PI / 2 : -Math.PI / 2;
+    worldGroup.add(mesh);
+    vehicles.push({ mesh, axis: 'x', dir, speed: type === 'moto' ? 12 : (type === 'bus' ? 7.5 : 9.5) });
+  }
+
+  // Pedestres caminhando pelas calçadas
+  const shirtPalette = [0xf43f5e, 0x3b82f6, 0xfacc15, 0x10b981, 0x8b5cf6, 0xf97316, 0xec4899];
+  for (let i = 0; i < 16; i++) {
+    const pMesh = createPersonMesh(shirtPalette[i % shirtPalette.length], 0x1e293b, i % 3 === 0 ? 0xfbbf24 : null);
+    const angle = (i / 16) * Math.PI * 2;
+    const radius = 12 + (i % 4) * 6;
+    pMesh.position.set(Math.cos(angle) * radius, 0.25, Math.sin(angle) * radius);
+    worldGroup.add(pMesh);
+    pedestrians.push({
+      mesh: pMesh,
+      cx: (i % 2 === 0 ? -22 : 22),
+      cz: (i < 8 ? -22 : 22),
+      angle: Math.random() * Math.PI * 2,
+      rad: 11 + (i % 3) * 2.2,
+      speed: 0.35 + Math.random() * 0.25,
+      bobPhase: Math.random() * 10
+    });
+  }
+
+  // NPCs Especiais Interativos com Humor Brasileiro
+  const specialNPCs = [
+    {
+      id: 'npc_seuze',
+      name: 'Seu Zé (Reclamão Oficial)',
+      role: 'Morador Histórico',
+      avatar: '👴',
+      pos: [-11, 0.25, -12],
+      shirt: 0x64748b,
+      hat: 0x78350f,
+      dialogue: '"Ô Prefeito! Esse buraco ali na esquina já tá tão fundo que ontem vi um tatu saindo dele de capacete! Vai resolver ou vai esperar virar piscina olímpica?"',
+      options: [
+        {
+          label: '🛠️ Prometer tapa-buraco imediato (Iniciar Minigame 1)',
+          action: () => startMinigame('potholes')
+        },
+        {
+          label: '🤝 Dar atenção e anotar pedido (+3% Popularidade)',
+          action: () => {
+            modifyStats(0, 3, 2);
+            showToast('Seu Zé gostou de ser ouvido! +3% Popularidade.', 'success');
+          }
+        }
+      ]
+    },
+    {
+      id: 'npc_coxinha',
+      name: 'Valdir da Coxinha',
+      role: 'Empreendedor Ambulante',
+      avatar: '🥟',
+      pos: [12, 0.25, -12],
+      shirt: 0xfacc15,
+      hat: 0xffffff,
+      dialogue: '"Fala, chefia! Movimento tá bom, mas o pessoal tá pedindo evento na praça pra vender coxinha com catupiry e caldo de cana!"',
+      options: [
+        {
+          label: '🎉 Organizar Festa Municipal agora (Minigame 3)',
+          action: () => startMinigame('festival')
+        },
+        {
+          label: '💰 Liberar alvará simplificado (+R$ 2.500 arrecadação, +4% Pop)',
+          action: () => {
+            modifyStats(2500, 4, 3);
+            showToast('Alvará liberado! Arrecadação +R$ 2.500 e +4% Popularidade!', 'success');
+          }
+        }
+      ]
+    },
+    {
+      id: 'npc_reporter',
+      name: 'Clarice Boechat (TV Cajuína)',
+      role: 'Jornalista Investigativa',
+      avatar: '🎤',
+      pos: [-12, 0.25, -24],
+      shirt: 0xdc2626,
+      hat: null,
+      dialogue: '"Ao vivo para o Jornal do Meio-Dia! Prefeito, os telespectadores querem saber: como está o trânsito e o cuidado com nossas capivaras?"',
+      options: [
+        {
+          label: '🚦 Mostrar serviço no trânsito agora (Minigame 2)',
+          action: () => startMinigame('traffic')
+        },
+        {
+          label: '🎙️ Dar entrevista carismática (+5% Popularidade)',
+          action: () => {
+            modifyStats(0, 5, 2);
+            showToast('Entrevista viralizou positivamente! +5% Popularidade.', 'success');
+          }
+        }
+      ]
+    },
+    {
+      id: 'npc_estudante',
+      name: 'Pedrinho (8º Ano)',
+      role: 'Representante Estudantil',
+      avatar: '🎒',
+      pos: [-12, 0.25, 16],
+      shirt: 0x2563eb,
+      hat: null,
+      dialogue: '"Prefeito, o sinal do recreio já vai tocar e a fila da merenda tá maior que fila de show grátis! Ajuda a tia da cantina lá!"',
+      options: [
+        {
+          label: '🍲 Ajudar a servir a Merenda Escolar (Minigame 5)',
+          action: () => startMinigame('lunch')
+        },
+        {
+          label: '🍎 Comprar frutas extras para a escola (-R$ 2.000, +6% Satisfação)',
+          action: () => {
+            modifyStats(-2000, 3, 6);
+            showToast('Frutas fresquinhas entregues na escola! +6% Satisfação.', 'success');
+          }
+        }
+      ]
+    }
+  ];
+
+  specialNPCs.forEach(npc => {
+    const mesh = createPersonMesh(npc.shirt, 0x0f172a, npc.hat);
+    mesh.position.set(...npc.pos);
+    worldGroup.add(mesh);
+    npcs.push({ ...npc, mesh });
+
+    worldMarkers.push({
+      id: npc.id,
+      pos: new THREE.Vector3(npc.pos[0], npc.pos[1] + 2.8, npc.pos[2]),
+      label: npc.name.split(' ')[0] + ' ' + (npc.name.split(' ')[1] || ''),
+      icon: npc.avatar,
+      color: 'bg-slate-900/90 border-amber-400',
+      onClick: () => openNPCDialogue(npc),
+      visibleFn: () => !gameState.activeMinigame
+    });
+  });
+}
+
+// ==================== 6. SISTEMA DE DECISÕES, EVENTOS & GABINETE ====================
+const RANDOM_EVENTS_POOL = [
+  {
+    id: 'ev_tree',
+    title: '🌳 Árvore Caiu na Avenida!',
+    desc: 'Um pé de manga centenário tombou após uma ventania e bloqueou metade da pista.',
+    pos: [0, 2, -26],
+    choices: [
+      { label: 'Contratar equipe de poda especializada (-R$ 4.500 | +6% Pop, +7% Sat)', budget: -4500, pop: 6, sat: 7, log: 'Desobstruiu a avenida rapidamente com equipe especializada.' },
+      { label: 'Mutirão emergencial da Defesa Civil (-R$ 1.800 | +3% Pop, +3% Sat)', budget: -1800, pop: 3, sat: 3, log: 'Resolveu a queda da árvore com mutirão emergencial.' },
+      { label: 'Deixar lá e mandar desviar pelo bairro ($0 | -8% Pop, -9% Sat)', budget: 0, pop: -8, sat: -9, log: 'Ignorou árvore caída na avenida causando engarrafamento.' }
+    ]
+  },
+  {
+    id: 'ev_bus',
+    title: '🚌 Ônibus Quebrou no Meio da Rua!',
+    desc: 'O ônibus "Circular 01" ferveu o motor bem na frente do mercadinho e os passageiros estão buzinando.',
+    pos: [16, 2, 0],
+    choices: [
+      { label: 'Enviar guincho pesado + ônibus reserva (-R$ 5.000 | +8% Pop, +8% Sat)', budget: -5000, pop: 8, sat: 8, log: 'Enviou ônibus reserva imediato quando o Circular 01 quebrou.' },
+      { label: 'Chamar mecânico de confiança (-R$ 2.000 | +2% Pop, +3% Sat)', budget: -2000, pop: 2, sat: 3, log: 'Fez reparo rápido no ônibus quebrado.' },
+      { label: 'Falar pro povo ir a pé que faz bem ($0 | -10% Pop, -8% Sat)', budget: 0, pop: -10, sat: -8, log: 'Mandou passageiros de ônibus quebrado irem a pé.' }
+    ]
+  },
+  {
+    id: 'ev_trash',
+    title: '🗑️ Lixo Acumulado na Esquina!',
+    desc: 'O caminhão de coleta atolou num buraco e os moradores já estão fazendo meme com os sacos de lixo.',
+    pos: [24, 2, 10],
+    choices: [
+      { label: 'Acionar coleta extraordinária noturna (-R$ 4.000 | +7% Pop, +8% Sat)', budget: -4000, pop: 7, sat: 8, log: 'Limpou toda a cidade com coleta extraordinária.' },
+      { label: 'Pagar hora extra para equipe local (-R$ 1.500 | +3% Pop, +4% Sat)', budget: -1500, pop: 3, sat: 4, log: 'Conteve o acúmulo de lixo com equipe local.' },
+      { label: 'Ignorar reclamações ($0 | -9% Pop, -10% Sat)', budget: 0, pop: -9, sat: -10, log: 'Deixou lixo acumular nas esquinas de Vila Cajuína.' }
+    ]
+  },
+  {
+    id: 'ev_capy_office',
+    title: '🦫 Capivara Invadiu a Recepção da Prefeitura!',
+    desc: 'Uma capivara de 50kg entrou no ar-condicionado da Prefeitura e se recusa a sair sem protocolo.',
+    pos: [-22, 4, -18],
+    choices: [
+      { label: 'Nomear "Mascote Oficial" e levar ao parque (-R$ 1.200 | +12% Pop, +5% Sat)', budget: -1200, pop: 12, sat: 5, log: 'Nomeou a capivara invasora como Mascote Oficial da cidade!' },
+      { label: 'Chamar biólogos para resgate tranquilo (-R$ 2.500 | +6% Pop, +6% Sat)', budget: -2500, pop: 6, sat: 6, log: 'Resgatou capivara na Prefeitura com biólogos.' },
+      { label: 'Tentar espantar com vassoura ($0 | -12% Pop, -5% Sat)', budget: 0, pop: -12, sat: -5, log: 'Tentou espantar uma capivara com vassoura e virou notícia nacional!' }
+    ]
+  },
+  {
+    id: 'ev_power',
+    title: '⚡ Oscilação de Energia na Praça!',
+    desc: 'Os postes da Praça Central começaram a piscar igual balada anos 90.',
+    pos: [22, 3, -15],
+    choices: [
+      { label: 'Trocar transformador e fiação (-R$ 4.800 | +6% Pop, +9% Sat)', budget: -4800, pop: 6, sat: 9, log: 'Modernizou a rede elétrica da Praça Central.' },
+      { label: 'Chamar eletricista de plantão (-R$ 1.600 | +2% Pop, +3% Sat)', budget: -1600, pop: 2, sat: 3, log: 'Fez reparo emergencial na iluminação da praça.' },
+      { label: 'Deixar no escuro ($0 | -7% Pop, -9% Sat)', budget: 0, pop: -7, sat: -9, log: 'Deixou a Praça Central às escuras.' }
+    ]
+  }
+];
+
+const UPGRADES_CATALOG = [
+  {
+    id: 'asphalt',
+    title: '🛣️ Recapeamento Asfáltico Geral',
+    desc: 'Asfalto novo nas principais avenidas. Reduz reclamações de trânsito e aumenta satisfação.',
+    cost: 12000,
+    pop: 10,
+    sat: 12
+  },
+  {
+    id: 'led',
+    title: '💡 Iluminação Pública 100% LED',
+    desc: 'Acende todos os postes da cidade com luz branca moderna e segura.',
+    cost: 8500,
+    pop: 8,
+    sat: 10
+  },
+  {
+    id: 'buses',
+    title: '🚌 Frota de Ônibus com Ar-Condicionado',
+    desc: 'Aumenta a velocidade do transporte público e deixa os passageiros felizes.',
+    cost: 14000,
+    pop: 14,
+    sat: 12
+  },
+  {
+    id: 'health',
+    title: '🏥 Mutirão Posto de Saúde 24h',
+    desc: 'Zera filas no Posto de Saúde Municipal.',
+    cost: 11000,
+    pop: 11,
+    sat: 15
+  },
+  {
+    id: 'wifi',
+    title: '📶 Wi-Fi Livre "Cajuína Conectada"',
+    desc: 'Internet grátis na Praça Central! Explosão de popularidade entre os jovens.',
+    cost: 6000,
+    pop: 12,
+    sat: 7
+  }
+];
+
+function triggerIncident(evTemplate) {
+  if (gameState.incidents.some(i => i.id === evTemplate.id)) return;
+  const incident = { ...evTemplate, createdAt: gameState.timeMinutes };
+  gameState.incidents.push(incident);
+  sound.playAlert();
+  showToast(`🚨 PLANTÃO: ${incident.title}`, 'urgent');
+
+  worldMarkers.push({
+    id: 'inc_' + incident.id,
+    pos: new THREE.Vector3(...incident.pos),
+    label: incident.title.replace(/^[^\s]+\s/, ''),
+    icon: '🚨',
+    color: 'bg-red-600 border-amber-300 urgent-ring',
+    onClick: () => openCityHallModal('incidents'),
+    visibleFn: () => !gameState.activeMinigame && gameState.incidents.some(i => i.id === incident.id)
+  });
+
+  updateHUD();
+}
+
+function resolveIncidentChoice(incidentId, choiceIdx) {
+  const idx = gameState.incidents.findIndex(i => i.id === incidentId);
+  if (idx === -1) return;
+  const inc = gameState.incidents[idx];
+  const ch = inc.choices[choiceIdx];
+
+  modifyStats(ch.budget, ch.pop, ch.sat);
+  if (ch.pop > 0) {
+    gameState.problemsSolved++;
+    gameState.goodLog.push(ch.log);
+    sound.playSuccess();
+  } else {
+    gameState.badLog.push(ch.log);
+    sound.playAlert();
+  }
+
+  gameState.incidents.splice(idx, 1);
+  renderCityHallTab('incidents');
+  updateHUD();
+}
+
+function purchaseUpgrade(upgId) {
+  if (gameState.upgrades[upgId]) return;
+  const item = UPGRADES_CATALOG.find(u => u.id === upgId);
+  if (!item) return;
+
+  gameState.upgrades[upgId] = true;
+  modifyStats(-item.cost, item.pop, item.sat);
+  gameState.problemsSolved++;
+  gameState.goodLog.push(`Inaugurou: ${item.title.replace(/^[^\s]+\s/, '')}`);
+  sound.playCoin();
+  showToast(`🏗️ Obra concluída: ${item.title}!`, 'success');
+
+  if (upgId === 'led') {
+    streetLamps.forEach(b => {
+      b.material.emissive.setHex(0x38bdf8);
+      b.material.emissiveIntensity = 1.2;
+    });
+  }
+  if (upgId === 'buses') {
+    vehicles.forEach(v => v.speed *= 1.25);
+  }
+
+  renderCityHallTab('upgrades');
+  updateHUD();
+}
+
+function answerComplaint(compId, generous) {
+  const c = gameState.complaints.find(x => x.id === compId);
+  if (!c || c.answered) return;
+  c.answered = true;
+  if (generous) {
+    modifyStats(-1500, 6, 6);
+    sound.playSuccess();
+    showToast(`📢 Resposta oficial enviada para ${c.author}! +6% Pop`, 'success');
+  } else {
+    modifyStats(0, 2, 1);
+    sound.playClick();
+    showToast(`📢 Você prometeu avaliar o caso de ${c.author}.`, 'info');
+  }
+  renderCityHallTab('complaints');
+  updateHUD();
+}
+
+// ==================== 7. OS 5 MINIGAMES 3D COMPLETOS ====================
+const MINIGAME_META = [
+  {
+    id: 'potholes',
+    title: '1. Operação Tapa-Buraco',
+    icon: '🕳️',
+    badge: 'Infraestrutura',
+    desc: 'Sinalize com cones, jogue piche e compacte 5 buracos na avenida antes do tempo acabar!'
+  },
+  {
+    id: 'traffic',
+    title: '2. Caos no Trânsito',
+    icon: '🚦',
+    badge: 'Mobilidade',
+    desc: 'Controle os semáforos do cruzamento central, dê prioridade a ambulâncias e evite batidas!'
+  },
+  {
+    id: 'festival',
+    title: '3. Festa Municipal',
+    icon: '🎪',
+    badge: 'Cultura & Lazer',
+    desc: 'Monte o palco, barracas e som da festa e resolva imprevistos hilários ao vivo!'
+  },
+  {
+    id: 'capybaras',
+    title: '4. Invasão de Capivaras',
+    icon: '🦫',
+    badge: 'Meio Ambiente',
+    desc: 'Coloque cercas e use o apito suave para guiar as capivaras ao parque longe dos carros!'
+  },
+  {
+    id: 'lunch',
+    title: '5. Merenda Escolar',
+    icon: '🍲',
+    badge: 'Educação',
+    desc: 'Monte as bandejas exatas dos estudantes famintos antes que o sinal do recreio toque!'
+  }
+];
+
+const interactiveMeshes = []; // Objetos clicáveis na cena 3D (minigames)
+
+function clearMinigameScene() {
+  while (minigameGroup.children.length > 0) {
+    minigameGroup.remove(minigameGroup.children[0]);
+  }
+  interactiveMeshes.length = 0;
+}
+
+function startMinigame(type) {
+  closeAllModals();
+  clearMinigameScene();
+  sound.playWhistle();
+
+  document.getElementById('hud-main').classList.add('hidden');
+  document.getElementById('hud-minigame').classList.remove('hidden');
+
+  const controlsDiv = document.getElementById('mg-controls');
+  controlsDiv.innerHTML = '';
+
+  if (type === 'potholes') {
+    // ---- MINIGAME 1: OPERAÇÃO TAPA-BURACO ----
+    camControl.desiredTarget.set(0, 0, -24);
+    camControl.desiredRadius = 22;
+    camControl.desiredPhi = 0.72;
+
+    const holes = [];
+    const positions = [[-2.2, -32], [2.4, -28], [-1.8, -23], [2.2, -18], [0, -14]];
+    positions.forEach(([hx, hz], idx) => {
+      const holeGroup = new THREE.Group();
+      holeGroup.position.set(hx, 0.14, hz);
+
+      const holeDisc = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.25, 1.1, 0.08, 16),
+        mat(0x0f172a, 0.95)
+      );
+      holeDisc.userData = { holeIdx: idx };
+      holeGroup.add(holeDisc);
+
+      // Ring indicador brilhante
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(1.3, 1.55, 24),
+        new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.05;
+      holeGroup.add(ring);
+
+      minigameGroup.add(holeGroup);
+      interactiveMeshes.push(holeDisc);
+      holes.push({ group: holeGroup, disc: holeDisc, ring, stage: 0 }); // 0: vazio, 1: cones, 2: asfalto, 3: compactado
+    });
+
+    gameState.activeMinigame = {
+      type: 'potholes',
+      timer: 50,
+      solved: 0,
+      total: holes.length,
+      holes,
+      onClickMesh: (mesh) => {
+        const idx = mesh.userData.holeIdx;
+        if (idx === undefined) return;
+        const h = holes[idx];
+        if (h.stage === 0) {
+          // Etapa 1: Colocar cones laranjas
+          h.stage = 1;
+          [[-1.3, -1.3], [1.3, -1.3], [-1.3, 1.3], [1.3, 1.3]].forEach(([cx, cz]) => {
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.7, 10), mat(0xf97316));
+            cone.position.set(cx, 0.35, cz);
+            h.group.add(cone);
+          });
+          h.ring.material.color.setHex(0x38bdf8);
+          sound.playClick();
+          showToast('🚧 Cones posicionados! Clique novamente para jogar massa asfáltica.', 'info');
+        } else if (h.stage === 1) {
+          // Etapa 2: Preencher com piche
+          h.stage = 2;
+          h.disc.material.color.setHex(0x475569);
+          h.disc.scale.y = 2.2;
+          h.ring.material.color.setHex(0x22c55e);
+          sound.playThud();
+          showToast('🪣 Piche aplicado! Clique mais uma vez para compactar!', 'info');
+        } else if (h.stage === 2) {
+          // Etapa 3: Compactar asfalto
+          h.stage = 3;
+          h.disc.material.color.setHex(0x1e293b);
+          h.disc.scale.y = 0.8;
+          h.ring.visible = false;
+          gameState.activeMinigame.solved++;
+          sound.playSuccess();
+          updateMinigameHUD();
+          if (gameState.activeMinigame.solved >= gameState.activeMinigame.total) {
+            finishMinigame(true);
+          }
+        }
+      }
+    };
+
+    document.getElementById('mg-title').textContent = '🕳️ Operação Tapa-Buraco';
+    document.getElementById('mg-instruction').textContent =
+      'Clique 3 vezes em cada buraco na avenida: 1º Colocar Cones 🚧 → 2º Jogar Piche 🪣 → 3º Compactar Asfalto 🚜!';
+  }
+
+  else if (type === 'traffic') {
+    // ---- MINIGAME 2: CAOS NO TRÂNSITO ----
+    camControl.desiredTarget.set(0, 0, 0);
+    camControl.desiredRadius = 30;
+    camControl.desiredPhi = 0.78;
+
+    const mgCars = [];
+    const spawnCar = (isAmb = false) => {
+      const axis = Math.random() > 0.5 ? 'z' : 'x';
+      const dir = Math.random() > 0.5 ? 1 : -1;
+      const mesh = createVehicleMesh(isAmb ? 'ambulance' : 'car', isAmb ? 0xffffff : 0x3b82f6);
+      if (axis === 'z') {
+        mesh.position.set(dir === 1 ? -2.6 : 2.6, 0.15, dir === 1 ? -28 : 28);
+        mesh.rotation.y = dir === 1 ? 0 : Math.PI;
+      } else {
+        mesh.position.set(dir === 1 ? -28 : 28, 0.15, dir === 1 ? 2.6 : -2.6);
+        mesh.rotation.y = dir === 1 ? Math.PI / 2 : -Math.PI / 2;
+      }
+      minigameGroup.add(mesh);
+      mgCars.push({ mesh, axis, dir, speed: isAmb ? 13 : 9.5, passed: false, isAmb });
+    };
+
+    for (let i = 0; i < 4; i++) setTimeout(() => { if (gameState.activeMinigame?.type === 'traffic') spawnCar(i === 2); }, i * 1600);
+
+    controlsDiv.innerHTML = `
+      <button id="btn-tl-ns" class="btn-br px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs sm:text-sm">🚦 Abrir Norte-Sul (Fechar Leste-Oeste)</button>
+      <button id="btn-tl-ew" class="btn-br px-4 py-2 rounded-xl bg-slate-700 text-white font-bold text-xs sm:text-sm">🚦 Abrir Leste-Oeste (Fechar Norte-Sul)</button>
+      <button id="btn-tl-horn" class="btn-br px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs sm:text-sm">📣 Apito do Guarda (Acelerar)</button>
+    `;
+
+    trafficLights.state = 'NS_GREEN';
+    const updateTLButtons = () => {
+      const nsBtn = document.getElementById('btn-tl-ns');
+      const ewBtn = document.getElementById('btn-tl-ew');
+      if (!nsBtn || !ewBtn) return;
+      if (trafficLights.state === 'NS_GREEN') {
+        nsBtn.className = 'btn-br px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs sm:text-sm ring-2 ring-emerald-300';
+        ewBtn.className = 'btn-br px-4 py-2 rounded-xl bg-red-600/80 text-white font-bold text-xs sm:text-sm';
+      } else {
+        nsBtn.className = 'btn-br px-4 py-2 rounded-xl bg-red-600/80 text-white font-bold text-xs sm:text-sm';
+        ewBtn.className = 'btn-br px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs sm:text-sm ring-2 ring-emerald-300';
+      }
+    };
+    updateTLButtons();
+
+    document.getElementById('btn-tl-ns').onclick = () => { trafficLights.state = 'NS_GREEN'; sound.playClick(); updateTLButtons(); };
+    document.getElementById('btn-tl-ew').onclick = () => { trafficLights.state = 'EW_GREEN'; sound.playClick(); updateTLButtons(); };
+    document.getElementById('btn-tl-horn').onclick = () => {
+      sound.playWhistle();
+      mgCars.forEach(c => c.speed = Math.min(18, c.speed + 4));
+    };
+
+    gameState.activeMinigame = {
+      type: 'traffic',
+      timer: 45,
+      solved: 0,
+      total: 10,
+      mgCars,
+      spawnTimer: 0,
+      update: (dt) => {
+        const mg = gameState.activeMinigame;
+        mg.spawnTimer += dt;
+        if (mg.spawnTimer > 2.4 && mg.mgCars.length < 12) {
+          mg.spawnTimer = 0;
+          spawnCar(Math.random() < 0.25);
+        }
+
+        mg.mgCars.forEach((car, i) => {
+          // Verifica semáforo antes do cruzamento
+          const posVal = car.axis === 'z' ? car.mesh.position.z : car.mesh.position.x;
+          const distToCross = -car.dir * posVal;
+          const canGo = (car.axis === 'z' && trafficLights.state === 'NS_GREEN') ||
+                        (car.axis === 'x' && trafficLights.state === 'EW_GREEN');
+
+          // Verifica carro à frente na mesma via
+          let blockedByCar = false;
+          mg.mgCars.forEach((other, j) => {
+            if (i === j || other.axis !== car.axis || other.dir !== car.dir) return;
+            const d = car.axis === 'z'
+              ? (other.mesh.position.z - car.mesh.position.z) * car.dir
+              : (other.mesh.position.x - car.mesh.position.x) * car.dir;
+            if (d > 0 && d < 5.5) blockedByCar = true;
+          });
+
+          const shouldStop = (!canGo && distToCross > 6.5 && distToCross < 11.5) || blockedByCar;
+          if (!shouldStop) {
+            if (car.axis === 'z') car.mesh.position.z += car.dir * car.speed * dt;
+            else car.mesh.position.x += car.dir * car.speed * dt;
+          }
+
+          // Contabiliza passagem bem-sucedida
+          if (!car.passed && ((car.dir === 1 && posVal > 14) || (car.dir === -1 && posVal < -14))) {
+            car.passed = true;
+            mg.solved++;
+            sound.playCoin();
+            updateMinigameHUD();
+            if (mg.solved >= mg.total) finishMinigame(true);
+          }
+        });
+      }
+    };
+
+    document.getElementById('mg-title').textContent = '🚦 Caos no Trânsito';
+    document.getElementById('mg-instruction').textContent =
+      'Alterne os semáforos Norte-Sul e Leste-Oeste para escoar 10 veículos sem travar o cruzamento!';
+  }
+
+  else if (type === 'festival') {
+    // ---- MINIGAME 3: FESTA MUNICIPAL ----
+    camControl.desiredTarget.set(22, 1, -22);
+    camControl.desiredRadius = 26;
+    camControl.desiredPhi = 0.8;
+
+    const tasks = [
+      { id: 'stage', label: '🎤 Montar Palco Principal', pos: [22, 1.5, -28], color: 0x8b5cf6, done: false },
+      { id: 'sound', label: '🔊 Ligar Caixas de Som', pos: [16, 1.5, -25], color: 0x0ea5e9, done: false },
+      { id: 'stall1', label: '🥟 Barraca de Pastel & Caldo', pos: [28, 1.5, -22], color: 0xf59e0b, done: false },
+      { id: 'lights', label: '💡 Consertar Gerador de Luz', pos: [16, 1.5, -17], color: 0xef4444, done: false },
+      { id: 'singer', label: '🎸 Liberar Van do Cantor', pos: [27, 1.5, -16], color: 0x10b981, done: false }
+    ];
+
+    tasks.forEach((t, idx) => {
+      const box = createBox(2.8, 2.4, 2.8, mat(t.color), ...t.pos);
+      box.userData = { taskIdx: idx };
+      minigameGroup.add(box);
+      interactiveMeshes.push(box);
+      t.mesh = box;
+
+      const btn = document.createElement('button');
+      btn.id = 'fest-btn-' + idx;
+      btn.className = 'btn-br px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs';
+      btn.textContent = t.label;
+      btn.onclick = () => completeFestivalTask(idx);
+      controlsDiv.appendChild(btn);
+    });
+
+    function completeFestivalTask(idx) {
+      const t = tasks[idx];
+      if (!t || t.done) return;
+      t.done = true;
+      t.mesh.scale.set(1.25, 1.35, 1.25);
+      t.mesh.material.emissive = new THREE.Color(0x22c55e);
+      t.mesh.material.emissiveIntensity = 0.45;
+      const b = document.getElementById('fest-btn-' + idx);
+      if (b) {
+        b.className = 'px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold text-xs opacity-80';
+        b.textContent = '✅ ' + t.label;
+      }
+      sound.playSuccess();
+      gameState.activeMinigame.solved++;
+      updateMinigameHUD();
+      if (gameState.activeMinigame.solved >= tasks.length) {
+        finishMinigame(true);
+      }
+    }
+
+    gameState.activeMinigame = {
+      type: 'festival',
+      timer: 40,
+      solved: 0,
+      total: tasks.length,
+      onClickMesh: (mesh) => {
+        if (mesh.userData.taskIdx !== undefined) completeFestivalTask(mesh.userData.taskIdx);
+      }
+    };
+
+    document.getElementById('mg-title').textContent = '🎪 Festa Municipal de Vila Cajuína';
+    document.getElementById('mg-instruction').textContent =
+      'Clique nas estruturas 3D na Praça ou nos botões abaixo para montar o palco, som, barracas e resolver os imprevistos!';
+  }
+
+  else if (type === 'capybaras') {
+    // ---- MINIGAME 4: INVASÃO DE CAPIVARAS ----
+    camControl.desiredTarget.set(20, 0, -20);
+    camControl.desiredRadius = 32;
+    camControl.desiredPhi = 0.85;
+
+    // Cercado seguro (Santuário Verde) no canto da praça (28, -28)
+    const safeZone = new THREE.Mesh(
+      new THREE.RingGeometry(0.5, 5.2, 24),
+      new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
+    );
+    safeZone.rotation.x = -Math.PI / 2;
+    safeZone.position.set(28, 0.42, -28);
+    minigameGroup.add(safeZone);
+
+    const capys = [];
+    for (let i = 0; i < 6; i++) {
+      const m = createCapybaraMesh();
+      m.position.set(12 + (i % 3) * 4, 0.35, -12 - Math.floor(i / 3) * 5);
+      m.userData = { capyIdx: i };
+      minigameGroup.add(m);
+      interactiveMeshes.push(m);
+      capys.push({
+        mesh: m,
+        vx: -0.6 - Math.random() * 0.5,
+        vz: 0.6 + Math.random() * 0.5,
+        safe: false
+      });
+    }
+
+    controlsDiv.innerHTML = `
+      <button id="btn-capy-whistle" class="btn-br px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs sm:text-sm">
+        🎶 Apito Carinhoso (Guiar Todas para o Santuário Verde)
+      </button>
+    `;
+    document.getElementById('btn-capy-whistle').onclick = () => {
+      sound.playWhistle();
+      capys.forEach(c => {
+        if (c.safe) return;
+        const dx = 28 - c.mesh.position.x;
+        const dz = -28 - c.mesh.position.z;
+        const len = Math.hypot(dx, dz) || 1;
+        c.vx = (dx / len) * 4.2;
+        c.vz = (dz / len) * 4.2;
+      });
+    };
+
+    gameState.activeMinigame = {
+      type: 'capybaras',
+      timer: 50,
+      solved: 0,
+      total: capys.length,
+      capys,
+      onClickMesh: (mesh) => {
+        // Encontra capivara pai
+        let target = mesh;
+        while (target && target.userData.capyIdx === undefined) target = target.parent;
+        if (!target) return;
+        const c = capys[target.userData.capyIdx];
+        if (!c || c.safe) return;
+        sound.playWhistle();
+        const dx = 28 - c.mesh.position.x;
+        const dz = -28 - c.mesh.position.z;
+        const len = Math.hypot(dx, dz) || 1;
+        c.vx = (dx / len) * 5.5;
+        c.vz = (dz / len) * 5.5;
+      },
+      update: (dt) => {
+        const mg = gameState.activeMinigame;
+        capys.forEach(c => {
+          if (c.safe) return;
+          c.mesh.position.x += c.vx * dt;
+          c.mesh.position.z += c.vz * dt;
+          c.mesh.rotation.y = Math.atan2(c.vx, c.vz);
+
+          // Mantém dentro dos limites da praça (não deixa ir para avenida)
+          if (c.mesh.position.x < 8) { c.mesh.position.x = 8; c.vx = Math.abs(c.vx); }
+          if (c.mesh.position.x > 36) { c.mesh.position.x = 36; c.vx = -Math.abs(c.vx); }
+          if (c.mesh.position.z > -8) { c.mesh.position.z = -8; c.vz = -Math.abs(c.vz); }
+          if (c.mesh.position.z < -36) { c.mesh.position.z = -36; c.vz = Math.abs(c.vz); }
+
+          // Chegou no círculo verde seguro (28, -28)
+          const distSafe = Math.hypot(c.mesh.position.x - 28, c.mesh.position.z + 28);
+          if (distSafe < 5.2) {
+            c.safe = true;
+            c.vx = 0; c.vz = 0;
+            mg.solved++;
+            gameState.capybarasSaved++;
+            sound.playSuccess();
+            updateMinigameHUD();
+            if (mg.solved >= mg.total) finishMinigame(true);
+          }
+        });
+      }
+    };
+
+    document.getElementById('mg-title').textContent = '🦫 Invasão de Capivaras na Praça';
+    document.getElementById('mg-instruction').textContent =
+      'Clique nas capivaras fujonas ou use o Apito Carinhoso para guiá-las até o Santuário Verde cercado!';
+  }
+
+  else if (type === 'lunch') {
+    // ---- MINIGAME 5: MERENDA ESCOLAR ----
+    camControl.desiredTarget.set(-22, 1, 22);
+    camControl.desiredRadius = 25;
+    camControl.desiredPhi = 0.8;
+
+    const menuItems = [
+      { id: 'arroz', label: '🍛 Arroz & Feijão' },
+      { id: 'frango', label: '🍗 Frango Assado' },
+      { id: 'suco', label: '🧃 Suco de Caju' },
+      { id: 'fruta', label: '🍌 Banana Prata' }
+    ];
+
+    let currentOrder = menuItems[0];
+    const studentMeshes = [];
+    for (let i = 0; i < 6; i++) {
+      const st = createPersonMesh(i % 2 === 0 ? 0x2563eb : 0x16a34a, 0x1e293b);
+      st.position.set(-24 + i * 1.4, 0.25, 24);
+      minigameGroup.add(st);
+      studentMeshes.push(st);
+    }
+
+    const pickNextOrder = () => {
+      currentOrder = menuItems[Math.floor(Math.random() * menuItems.length)];
+      const orderBadge = document.getElementById('lunch-order-badge');
+      if (orderBadge) orderBadge.textContent = `Pedido do Aluno da Vez: ${currentOrder.label}`;
+    };
+
+    controlsDiv.innerHTML = `
+      <div class="w-full text-center mb-1">
+        <span id="lunch-order-badge" class="inline-block px-4 py-1.5 rounded-full bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm">
+          Pedido do Aluno da Vez: 🍛 Arroz & Feijão
+        </span>
+      </div>
+      ${menuItems.map(m => `
+        <button data-dish="${m.id}" class="lunch-btn btn-br px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-emerald-600 border border-white/15 text-white font-bold text-xs sm:text-sm">
+          Servir ${m.label}
+        </button>
+      `).join('')}
+    `;
+
+    pickNextOrder();
+
+    controlsDiv.querySelectorAll('.lunch-btn').forEach(btn => {
+      btn.onclick = () => {
+        const chosen = btn.getAttribute('data-dish');
+        const mg = gameState.activeMinigame;
+        if (!mg) return;
+        if (chosen === currentOrder.id) {
+          mg.solved++;
+          sound.playSuccess();
+          if (studentMeshes[mg.solved - 1]) studentMeshes[mg.solved - 1].visible = false;
+          updateMinigameHUD();
+          if (mg.solved >= mg.total) {
+            finishMinigame(true);
+          } else {
+            pickNextOrder();
+          }
+        } else {
+          sound.playAlert();
+          showToast('❌ O aluno pediu outro prato! Olhe o pedido em destaque.', 'urgent');
+        }
+      };
+    });
+
+    gameState.activeMinigame = {
+      type: 'lunch',
+      timer: 40,
+      solved: 0,
+      total: 6
+    };
+
+    document.getElementById('mg-title').textContent = '🍲 Merenda Escolar na Hora do Recreio';
+    document.getElementById('mg-instruction').textContent =
+      'Clique no prato exato que cada estudante está pedindo na fila antes que o sinal toque!';
+  }
+
+  updateMinigameHUD();
+}
+
+function updateMinigameHUD() {
+  const mg = gameState.activeMinigame;
+  if (!mg) return;
+  document.getElementById('mg-progress').textContent = `${mg.solved} / ${mg.total}`;
+  document.getElementById('mg-timer').textContent = `${Math.ceil(mg.timer)}s`;
+}
+
+function finishMinigame(success) {
+  const mg = gameState.activeMinigame;
+  if (!mg) return;
+  const type = mg.type;
+
+  clearMinigameScene();
+  gameState.activeMinigame = null;
+  document.getElementById('hud-minigame').classList.add('hidden');
+  document.getElementById('hud-main').classList.remove('hidden');
+  setCameraPreset('overview');
+
+  if (success) {
+    sound.playSuccess();
+    gameState.problemsSolved++;
+    if (type === 'potholes') {
+      modifyStats(-1000, 12, 10);
+      completeMission('m_potholes');
+      gameState.goodLog.push('Liderou pessoalmente a Operação Tapa-Buraco.');
+      showToast('🎉 Operação Tapa-Buraco concluída! +12% Popularidade, +10% Satisfação!', 'success');
+    } else if (type === 'traffic') {
+      modifyStats(0, 12, 11);
+      gameState.goodLog.push('Organizou o trânsito caótico no cruzamento central.');
+      showToast('🚦 Trânsito fluindo perfeitamente! +12% Popularidade, +11% Satisfação!', 'success');
+    } else if (type === 'festival') {
+      modifyStats(-3500, 20, 15);
+      completeMission('m_festival');
+      gameState.goodLog.push('Realizou a inesquecível Festa Municipal de Vila Cajuína.');
+      showToast('🎪 A Festa Municipal foi um sucesso absoluto! +20% Popularidade!', 'success');
+    } else if (type === 'capybaras') {
+      modifyStats(0, 18, 10);
+      completeMission('m_capybara');
+      gameState.goodLog.push('Resgatou todas as capivaras com carinho na Praça Central.');
+      showToast('🦫 Capivaras salvas no santuário! +18% Popularidade!', 'success');
+    } else if (type === 'lunch') {
+      modifyStats(-1500, 10, 15);
+      completeMission('m_lunch');
+      gameState.goodLog.push('Garantiu merenda quentinha para todos os estudantes.');
+      showToast('🍲 Todos os alunos merendaram felizes! +15% Satisfação!', 'success');
+    }
+  } else {
+    sound.playAlert();
+    modifyStats(0, -7, -7);
+    gameState.badLog.push(`Não concluiu a tempo a operação: ${type}.`);
+    showToast('⏰ O tempo acabou! A população cobrou mais agilidade (-7% Pop/Sat).', 'urgent');
+  }
+
+  updateHUD();
+}
+
+function completeMission(missionId) {
+  const m = gameState.missions.find(x => x.id === missionId);
+  if (m && !m.done) {
+    m.done = true;
+    gameState.missionsCompleted++;
+  }
+}
+
+// ==================== 8. PROGRESSÃO DE HORÁRIO & CICLO DO DIA ====================
+function getDayPhaseLabel(mins) {
+  if (mins < 9 * 60) return '08h • Início do Expediente';
+  if (mins < 11 * 60) return '09h • Primeiras Demandas';
+  if (mins < 12 * 60) return '11h • Trânsito & Buracos';
+  if (mins < 14 * 60) return '12h • Hora da Merenda';
+  if (mins < 16 * 60) return '14h • Alerta Capivaras';
+  if (mins < 18 * 60) return '16h • Festa Municipal';
+  return '18h • Encerramento';
+}
+
+function updateSunAndSky(mins) {
+  // Progresso 0.0 (08:00) a 1.0 (18:00)
+  const t = Math.max(0, Math.min(1, (mins - 480) / 600));
+  const angle = t * Math.PI;
+  sunLight.position.set(Math.cos(angle) * 65, 35 + Math.sin(angle) * 45, 30);
+
+  if (t < 0.72) {
+    scene.background.setHex(0x7dd3fc);
+    scene.fog.color.setHex(0x9bd7f2);
+    sunLight.color.setHex(0xfffbeb);
+  } else {
+    // Entardecer dourado brasileiro (16h - 18h)
+    scene.background.setHex(0xfb923c);
+    scene.fog.color.setHex(0xfdba74);
+    sunLight.color.setHex(0xfed7aa);
+    streetLamps.forEach(b => {
+      b.material.emissiveIntensity = 1.0;
+    });
+  }
+}
+
+function checkTimelineMilestones() {
+  const m = Math.floor(gameState.timeMinutes);
+  const triggerOnce = (key, fn) => {
+    if (!gameState.triggeredMilestones[key]) {
+      gameState.triggeredMilestones[key] = true;
+      fn();
+    }
+  };
+
+  if (m >= 8 * 60 + 15) {
+    triggerOnce('m_0815', () => triggerIncident(RANDOM_EVENTS_POOL[0]));
+  }
+  if (m >= 9 * 60 + 30) {
+    triggerOnce('m_0930', () => triggerIncident(RANDOM_EVENTS_POOL[1]));
+  }
+  if (m >= 11 * 60) {
+    triggerOnce('m_1100', () => {
+      showToast('🚦 11h00: Horário de pico! Trânsito intenso e buracos na Av. Brasil!', 'urgent');
+      triggerIncident(RANDOM_EVENTS_POOL[2]);
+    });
+  }
+  if (m >= 12 * 60) {
+    triggerOnce('m_1200', () => {
+      showToast('🍲 12h00: O sinal do recreio vai tocar! Verifique a Merenda Escolar!', 'info');
+    });
+  }
+  if (m >= 14 * 60) {
+    triggerOnce('m_1400', () => {
+      showToast('🦫 14h00: INVASÃO DE CAPIVARAS na Praça Central!', 'urgent');
+      triggerIncident(RANDOM_EVENTS_POOL[3]);
+    });
+  }
+  if (m >= 16 * 60) {
+    triggerOnce('m_1600', () => {
+      showToast('🎪 16h00: Hora da Festa Municipal na Praça Central!', 'info');
+      triggerIncident(RANDOM_EVENTS_POOL[4]);
+    });
+  }
+
+  // Verifica prazos de missões
+  gameState.missions.forEach(mission => {
+    if (!mission.done && !mission.failed && m >= mission.deadline) {
+      mission.failed = true;
+      modifyStats(0, -8, -8);
+      gameState.badLog.push(`Atrasou a missão: ${mission.title}.`);
+      showToast(`⚠️ Prazo expirado: ${mission.title} (-8% Pop/Sat)`, 'urgent');
+    }
+  });
+
+  // Fim do expediente às 18:00 (1080 min)
+  if (m >= 18 * 60) {
+    endGame('18:00 — Encerramento Oficial do Mandato!');
+  }
+}
+
+function modifyStats(dBudget, dPop, dSat) {
+  gameState.budget += dBudget;
+  gameState.popularity = Math.max(0, Math.min(100, Math.round(gameState.popularity + dPop)));
+  gameState.satisfaction = Math.max(0, Math.min(100, Math.round(gameState.satisfaction + dSat)));
+
+  if (gameState.popularity <= 0 || gameState.satisfaction <= 0) {
+    endGame('Impeachment Popular! A cidade parou na frente da Prefeitura!');
+  }
+}
+
+function endGame(reasonTitle) {
+  if (gameState.gameOver) return;
+  gameState.gameOver = true;
+  gameState.paused = true;
+  localStorage.removeItem('prefeito_por_um_dia_save');
+
+  document.getElementById('hud-main').classList.add('hidden');
+  document.getElementById('hud-minigame').classList.add('hidden');
+  document.getElementById('screen-gameover').classList.remove('hidden');
+
+  document.getElementById('end-reason-title').textContent = reasonTitle;
+  document.getElementById('end-budget').textContent = formatBRL(gameState.budget);
+  document.getElementById('end-budget').className =
+    `font-display text-lg sm:text-xl font-bold ${gameState.budget < 0 ? 'text-rose-400' : 'text-emerald-400'}`;
+  document.getElementById('end-pop').textContent = `${gameState.popularity}%`;
+  document.getElementById('end-sat').textContent = `${gameState.satisfaction}%`;
+
+  // Classificações engraçadas brasileiras
+  let rank = '🏆 PREFEITO LENDA DE VILA CAJUÍNA';
+  let desc = 'Estátua na praça aprovada por unanimidade! Você equilibrou contas, tapou buracos e ainda salvou as capivaras.';
+
+  if (gameState.popularity <= 0 || gameState.satisfaction <= 0) {
+    rank = '🌪️ PREFEITO DO CAOS ABSOLUTO';
+    desc = 'Seu mandato durou menos que bateria de celular viciado. Até as capivaras pediram transferência de município!';
+  } else if (gameState.budget < -5000) {
+    rank = '💸 PREFEITO CALOTEIRO DO ANO';
+    desc = 'O povo te ama, a festa foi linda, mas o Tribunal de Contas mandou bloquear até o cafezinho da Prefeitura!';
+  } else if (gameState.capybarasSaved >= 5 && gameState.popularity >= 70) {
+    rank = '🦫 PREFEITO SUPREMO DAS CAPIVARAS';
+    desc = 'Você governou em plena harmonia com a fauna brasileira. As capivaras te elegeram líder da manada!';
+  } else if (gameState.budget >= 45000 && gameState.popularity >= 60) {
+    rank = '💰 PREFEITO ECONÔMICO MÃO-DE-VACA';
+    desc = 'Segurou cada centavo do cofre público como ninguém e ainda entregou a cidade funcionando!';
+  } else if (gameState.popularity >= 75) {
+    rank = '❤️ PREFEITO DO POVO';
+    desc = 'Carisma puro! Você ouviu cada reclamação e ganhou o coração dos moradores de Vila Cajuína.';
+  }
+
+  document.getElementById('end-rank-title').textContent = rank;
+  document.getElementById('end-rank-desc').textContent = desc;
+
+  const goodUl = document.getElementById('end-good-list');
+  goodUl.innerHTML = gameState.goodLog.slice(0, 5).map(item => `<li>• ${item}</li>`).join('') || '<li>• Sobreviveu ao expediente.</li>';
+
+  const badUl = document.getElementById('end-bad-list');
+  badUl.innerHTML = gameState.badLog.slice(0, 5).map(item => `<li>• ${item}</li>`).join('') || '<li>• Nenhuma polêmica grave registrada!</li>';
+}
+
+// ==================== 9. INTERFACE UI & MODAIS ====================
+function formatBRL(val) {
+  const sign = val < 0 ? '-' : '';
+  return `${sign}R$ ${Math.abs(val).toLocaleString('pt-BR')}`;
+}
+
+function showToast(msg, type = 'info') {
+  const container = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  const styles = {
+    info: 'bg-slate-900/95 border-sky-400/50 text-slate-100',
+    success: 'bg-emerald-950/95 border-emerald-400/60 text-emerald-100',
+    urgent: 'bg-red-950/95 border-red-400/70 text-red-100'
+  };
+  el.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-bold backdrop-blur-md transition-all duration-300 ${styles[type] || styles.info}`;
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateX(20px)';
+    setTimeout(() => el.remove(), 300);
+  }, 3800);
+}
+
+function updateHUD() {
+  const bEl = document.getElementById('hud-budget');
+  bEl.textContent = formatBRL(gameState.budget);
+  bEl.className = `text-sm sm:text-base font-extrabold ${gameState.budget < 0 ? 'text-rose-400' : 'text-emerald-400'}`;
+
+  document.getElementById('hud-popularity').textContent = `${gameState.popularity}%`;
+  document.getElementById('bar-popularity').style.width = `${gameState.popularity}%`;
+
+  document.getElementById('hud-satisfaction').textContent = `${gameState.satisfaction}%`;
+  document.getElementById('bar-satisfaction').style.width = `${gameState.satisfaction}%`;
+
+  const hrs = String(Math.floor(gameState.timeMinutes / 60)).padStart(2, '0');
+  const mins = String(Math.floor(gameState.timeMinutes % 60)).padStart(2, '0');
+  document.getElementById('hud-clock').textContent = `${hrs}:${mins}`;
+  document.getElementById('hud-phase').textContent = getDayPhaseLabel(gameState.timeMinutes);
+
+  const badge = document.getElementById('badge-incidents');
+  badge.textContent = gameState.incidents.length;
+  badge.classList.toggle('hidden', gameState.incidents.length === 0);
+
+  // Atualiza lista de missões
+  const mList = document.getElementById('hud-missions-list');
+  mList.innerHTML = gameState.missions.map(m => {
+    const statusBadge = m.done
+      ? '<span class="text-emerald-400 font-extrabold">✔ Concluída</span>'
+      : (m.failed
+        ? '<span class="text-rose-400 font-extrabold">✖ Expirada</span>'
+        : `<span class="text-amber-300">Até ${String(Math.floor(m.deadline / 60)).padStart(2, '0')}h</span>`);
+    return `
+      <div class="p-2 rounded-xl bg-slate-900/75 border border-white/5 ${m.done ? 'opacity-60' : ''}">
+        <div class="flex items-center justify-between gap-1">
+          <span class="font-bold text-white">${m.title}</span>
+          ${statusBadge}
+        </div>
+        <p class="text-[11px] text-slate-400 mt-0.5">${m.desc}</p>
+        ${!m.done && !m.failed ? `<button onclick="startMinigame('${m.minigame}')" class="mt-1.5 px-2.5 py-1 rounded-lg bg-emerald-600/80 hover:bg-emerald-500 text-white font-bold text-[11px]">▶ Ir para Operação</button>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function openCityHallModal(tab = 'incidents') {
+  sound.playClick();
+  gameState.paused = true;
+  document.getElementById('modal-cityhall').classList.remove('hidden');
+  renderCityHallTab(tab);
+}
+
+function renderCityHallTab(tab) {
+  document.querySelectorAll('.cityhall-tab').forEach(btn => {
+    const active = btn.getAttribute('data-tab') === tab;
+    btn.className = `cityhall-tab px-4 py-2.5 rounded-t-xl font-bold text-xs sm:text-sm ${
+      active ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:bg-white/5'
+    }`;
+  });
+
+  const container = document.getElementById('cityhall-content');
+
+  if (tab === 'incidents') {
+    if (gameState.incidents.length === 0) {
+      container.innerHTML = `
+        <div class="text-center py-10">
+          <div class="text-4xl mb-2">☕</div>
+          <h3 class="font-display text-xl font-bold text-white">Tudo sob controle no momento!</h3>
+          <p class="text-sm text-slate-400 mt-1">Aproveite para investir em obras ou realizar operações de campo nos minigames.</p>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = gameState.incidents.map(inc => `
+      <div class="glass-card p-4 sm:p-5 rounded-2xl border border-red-400/30">
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <h3 class="font-display text-lg font-bold text-white">${inc.title}</h3>
+          <span class="px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-300 text-xs font-bold">Urgente</span>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-300 mb-3">${inc.desc}</p>
+        <div class="flex flex-col gap-2">
+          ${inc.choices.map((ch, i) => `
+            <button onclick="resolveIncidentChoice('${inc.id}', ${i})" class="btn-br text-left px-4 py-2.5 rounded-xl bg-slate-900/90 hover:bg-emerald-600/30 border border-white/10 text-xs sm:text-sm font-semibold text-slate-100">
+              ${ch.label}
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  else if (tab === 'upgrades') {
+    container.innerHTML = UPGRADES_CATALOG.map(u => {
+      const bought = gameState.upgrades[u.id];
+      return `
+        <div class="glass-card p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-white text-base">${u.title}</h3>
+            <p class="text-xs text-slate-300 mt-0.5">${u.desc}</p>
+            <div class="text-xs text-emerald-300 font-bold mt-1">Impacto: +${u.pop}% Popularidade | +${u.sat}% Satisfação</div>
+          </div>
+          <button ${bought ? 'disabled' : ''} onclick="purchaseUpgrade('${u.id}')" class="btn-br px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm shrink-0 ${
+            bought ? 'bg-slate-700 text-slate-400 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+          }">
+            ${bought ? '✅ Obra Concluída' : `Investir ${formatBRL(u.cost)}`}
+          </button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  else if (tab === 'complaints') {
+    container.innerHTML = gameState.complaints.map(c => `
+      <div class="glass-card p-4 rounded-2xl">
+        <div class="font-bold text-amber-300 text-xs uppercase">${c.author}</div>
+        <p class="text-sm text-slate-200 my-2 italic">"${c.text}"</p>
+        ${c.answered
+          ? '<span class="text-xs font-bold text-emerald-400">✔ Respondida pelo Gabinete</span>'
+          : `<div class="flex flex-wrap gap-2">
+              <button onclick="answerComplaint('${c.id}', true)" class="btn-br px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Resolver já (-R$ 1.500 | +6% Pop/Sat)</button>
+              <button onclick="answerComplaint('${c.id}', false)" class="btn-br px-3 py-1.5 rounded-xl bg-slate-700 text-slate-200 text-xs font-bold">Prometer estudar o caso (+2% Pop)</button>
+            </div>`
+        }
+      </div>
+    `).join('');
+  }
+}
+
+function openMinigamesModal() {
+  sound.playClick();
+  gameState.paused = true;
+  document.getElementById('modal-minigames').classList.remove('hidden');
+
+  const list = document.getElementById('minigames-list');
+  list.innerHTML = MINIGAME_META.map(m => `
+    <div class="glass-card p-4 rounded-2xl flex flex-col justify-between gap-3 border border-white/10">
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-2xl">${m.icon}</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-bold">${m.badge}</span>
+        </div>
+        <h3 class="font-display text-lg font-bold text-white">${m.title}</h3>
+        <p class="text-xs text-slate-300 mt-1">${m.desc}</p>
+      </div>
+      <button onclick="startMinigame('${m.id}')" class="btn-br w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-extrabold text-xs sm:text-sm">
+        ▶ Iniciar Operação 3D
+      </button>
+    </div>
+  `).join('');
+}
+
+function openNPCDialogue(npc) {
+  sound.playClick();
+  gameState.paused = true;
+  document.getElementById('modal-npc').classList.remove('hidden');
+  document.getElementById('npc-avatar').textContent = npc.avatar;
+  document.getElementById('npc-role').textContent = npc.role;
+  document.getElementById('npc-name').textContent = npc.name;
+  document.getElementById('npc-dialogue').textContent = npc.dialogue;
+
+  const optsDiv = document.getElementById('npc-options');
+  optsDiv.innerHTML = '';
+  npc.options.forEach(opt => {
+    const b = document.createElement('button');
+    b.className = 'btn-br w-full text-left px-4 py-3 rounded-xl bg-slate-800 hover:bg-emerald-600/40 border border-white/10 text-xs sm:text-sm font-bold text-white';
+    b.textContent = opt.label;
+    b.onclick = () => {
+      closeAllModals();
+      opt.action();
+      updateHUD();
+    };
+    optsDiv.appendChild(b);
+  });
+
+  const closeBtn = document.createElement('button');
+  closeBtn.className = 'btn-br w-full text-center px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-slate-400 font-bold';
+  closeBtn.textContent = 'Despedir-se educadamente';
+  closeBtn.onclick = () => closeAllModals();
+  optsDiv.appendChild(closeBtn);
+}
+
+function closeAllModals() {
+  document.getElementById('modal-cityhall').classList.add('hidden');
+  document.getElementById('modal-minigames').classList.add('hidden');
+  document.getElementById('modal-npc').classList.add('hidden');
+  document.getElementById('modal-howto').classList.add('hidden');
+  document.getElementById('modal-settings').classList.add('hidden');
+  document.getElementById('modal-pause').classList.add('hidden');
+  if (gameState.started && !gameState.gameOver) {
+    gameState.paused = false;
+  }
+}
+
+// ==================== 10. PROJEÇÃO DE MARCADORES 3D -> 2D ====================
+const markersLayer = document.getElementById('world-markers-layer');
+const markerElements = new Map();
+
+function updateWorldMarkers() {
+  if (!gameState.started || gameState.paused) {
+    markersLayer.style.display = 'none';
+    return;
+  }
+  markersLayer.style.display = 'block';
+
+  worldMarkers.forEach(m => {
+    let el = markerElements.get(m.id);
+    const isVisible = m.visibleFn ? m.visibleFn() : true;
+
+    if (!isVisible) {
+      if (el) el.style.display = 'none';
+      return;
+    }
+
+    if (!el) {
+      el = document.createElement('button');
+      el.className = `world-marker px-2.5 py-1 rounded-full border text-white text-xs font-extrabold shadow-lg flex items-center gap-1 ${m.color}`;
+      el.innerHTML = `<span>${m.icon}</span><span class="hidden sm:inline">${m.label}</span>`;
+      el.onclick = (e) => {
+        e.stopPropagation();
+        m.onClick();
+      };
+      markersLayer.appendChild(el);
+      markerElements.set(m.id, el);
+    }
+
+    const projected = m.pos.clone().project(camera);
+    if (projected.z > 1) {
+      el.style.display = 'none';
+      return;
+    }
+    const x = (projected.x * 0.5 + 0.5) * window.innerWidth;
+    const y = (-projected.y * 0.5 + 0.5) * window.innerHeight;
+    el.style.display = 'flex';
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+  });
+}
+
+// ==================== 11. CONTROLES DE CÂMERA & RAYCASTING 3D ====================
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+
+canvas.addEventListener('pointerdown', (e) => {
+  camControl.isDragging = true;
+  camControl.dragButton = e.button;
+  camControl.lastX = e.clientX;
+  camControl.lastY = e.clientY;
+
+  // Raycast para cliques em objetos 3D de minigames
+  if (gameState.activeMinigame && gameState.activeMinigame.onClickMesh) {
+    pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+    pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(interactiveMeshes, true);
+    if (hits.length > 0) {
+      gameState.activeMinigame.onClickMesh(hits[0].object);
+    }
+  }
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (!camControl.isDragging) return;
+  const dx = e.clientX - camControl.lastX;
+  const dy = e.clientY - camControl.lastY;
+  camControl.lastX = e.clientX;
+  camControl.lastY = e.clientY;
+
+  if (camControl.dragButton === 2 || e.shiftKey) {
+    // Pan
+    const panSpeed = 0.08;
+    const forward = new THREE.Vector3(-Math.sin(camControl.theta), 0, -Math.cos(camControl.theta));
+    const right = new THREE.Vector3(Math.cos(camControl.theta), 0, -Math.sin(camControl.theta));
+    camControl.desiredTarget.addScaledVector(right, -dx * panSpeed);
+    camControl.desiredTarget.addScaledVector(forward, dy * panSpeed);
+  } else {
+    // Orbit
+    camControl.desiredTheta -= dx * 0.0065;
+    camControl.desiredPhi = Math.max(0.32, Math.min(1.32, camControl.desiredPhi - dy * 0.0065));
+  }
+});
+
+window.addEventListener('pointerup', () => { camControl.isDragging = false; });
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+canvas.addEventListener('wheel', (e) => {
+  camControl.desiredRadius = Math.max(16, Math.min(105, camControl.desiredRadius + e.deltaY * 0.04));
+}, { passive: true });
+
+window.addEventListener('keydown', (e) => {
+  camControl.keys[e.key.toLowerCase()] = true;
+  if (e.key === 'Escape' && gameState.started && !gameState.gameOver) {
+    if (gameState.activeMinigame) return;
+    gameState.paused = !gameState.paused;
+    document.getElementById('modal-pause').classList.toggle('hidden', !gameState.paused);
+  }
+});
+window.addEventListener('keyup', (e) => { camControl.keys[e.key.toLowerCase()] = false; });
+
+function updateCamera(dt) {
+  if (!gameState.started) {
+    // Rotação cinematográfica suave no Menu Principal
+    camControl.desiredTheta += dt * 0.14;
+  } else {
+    const moveSpeed = 28 * dt;
+    const forward = new THREE.Vector3(-Math.sin(camControl.theta), 0, -Math.cos(camControl.theta));
+    const right = new THREE.Vector3(Math.cos(camControl.theta), 0, -Math.sin(camControl.theta));
+    if (camControl.keys['w'] || camControl.keys['arrowup']) camControl.desiredTarget.addScaledVector(forward, moveSpeed);
+    if (camControl.keys['s'] || camControl.keys['arrowdown']) camControl.desiredTarget.addScaledVector(forward, -moveSpeed);
+    if (camControl.keys['d'] || camControl.keys['arrowright']) camControl.desiredTarget.addScaledVector(right, moveSpeed);
+    if (camControl.keys['a'] || camControl.keys['arrowleft']) camControl.desiredTarget.addScaledVector(right, -moveSpeed);
+  }
+
+  camControl.desiredTarget.x = Math.max(-45, Math.min(45, camControl.desiredTarget.x));
+  camControl.desiredTarget.z = Math.max(-45, Math.min(45, camControl.desiredTarget.z));
+
+  camControl.target.lerp(camControl.desiredTarget, 0.1);
+  camControl.theta += (camControl.desiredTheta - camControl.theta) * 0.12;
+  camControl.phi += (camControl.desiredPhi - camControl.phi) * 0.12;
+  camControl.radius += (camControl.desiredRadius - camControl.radius) * 0.12;
+
+  camera.position.x = camControl.target.x + camControl.radius * Math.sin(camControl.phi) * Math.sin(camControl.theta);
+  camera.position.y = camControl.target.y + camControl.radius * Math.cos(camControl.phi);
+  camera.position.z = camControl.target.z + camControl.radius * Math.sin(camControl.phi) * Math.cos(camControl.theta);
+  camera.lookAt(camControl.target);
+}
+
+// ==================== 12. LOOP PRINCIPAL DE SIMULAÇÃO & RENDER ====================
+let lastTimestamp = performance.now();
+let hudRefreshAccum = 0;
+
+function updateSimulation(dt) {
+  // Nuvens sempre flutuando
+  clouds.forEach(c => {
+    c.position.x += dt * 1.4;
+    if (c.position.x > 80) c.position.x = -80;
+  });
+
+  // Semáforos automáticos quando fora do minigame de trânsito
+  if (!gameState.activeMinigame || gameState.activeMinigame.type !== 'traffic') {
+    trafficLights.timer += dt;
+    if (trafficLights.timer > 6) {
+      trafficLights.timer = 0;
+      trafficLights.state = trafficLights.state === 'NS_GREEN' ? 'EW_GREEN' : 'NS_GREEN';
+    }
+  }
+
+  // Atualiza cores dos semáforos 3D
+  const nsGreen = trafficLights.state === 'NS_GREEN';
+  trafficLights.ns.forEach(l => {
+    l.greenBulb.material.color.setHex(nsGreen ? 0x22c55e : 0x14532d);
+    l.redBulb.material.color.setHex(nsGreen ? 0x7f1d1d : 0xef4444);
+  });
+  trafficLights.ew.forEach(l => {
+    l.greenBulb.material.color.setHex(!nsGreen ? 0x22c55e : 0x14532d);
+    l.redBulb.material.color.setHex(!nsGreen ? 0x7f1d1d : 0xef4444);
+  });
+
+  // Veículos da cidade circulando
+  vehicles.forEach(v => {
+    const posVal = v.axis === 'z' ? v.mesh.position.z : v.mesh.position.x;
+    const distToCross = -v.dir * posVal;
+    const green = (v.axis === 'z' && nsGreen) || (v.axis === 'x' && !nsGreen);
+    const stopAtLight = !green && distToCross > 7 && distToCross < 11;
+
+    if (!stopAtLight) {
+      if (v.axis === 'z') {
+        v.mesh.position.z += v.dir * v.speed * dt;
+        if (v.mesh.position.z > 62) v.mesh.position.z = -62;
+        if (v.mesh.position.z < -62) v.mesh.position.z = 62;
+      } else {
+        v.mesh.position.x += v.dir * v.speed * dt;
+        if (v.mesh.position.x > 62) v.mesh.position.x = -62;
+        if (v.mesh.position.x < -62) v.mesh.position.x = 62;
+      }
+    }
+  });
+
+  // Pedestres caminhando com gingado
+  pedestrians.forEach(p => {
+    p.angle += p.speed * dt;
+    p.bobPhase += dt * 9;
+    const nx = p.cx + Math.cos(p.angle) * p.rad;
+    const nz = p.cz + Math.sin(p.angle) * p.rad;
+    p.mesh.rotation.y = Math.atan2(nx - p.mesh.position.x, nz - p.mesh.position.z);
+    p.mesh.position.x = nx;
+    p.mesh.position.z = nz;
+    p.mesh.position.y = 0.25 + Math.abs(Math.sin(p.bobPhase)) * 0.14;
+  });
+
+  // Capivaras ambientes na praça
+  ambientCapybaras.forEach((c, i) => {
+    c.angle += dt * 0.45;
+    const nx = c.baseX + Math.cos(c.angle + i * 2) * 7.5;
+    const nz = c.baseZ + Math.sin(c.angle + i * 2) * 7.5;
+    c.mesh.rotation.y = Math.atan2(nx - c.mesh.position.x, nz - c.mesh.position.z);
+    c.mesh.position.x = nx;
+    c.mesh.position.z = nz;
+    c.mesh.position.y = 0.35 + Math.abs(Math.sin(c.angle * 8)) * 0.08;
+  });
+
+  // Progresso do jogo ativo
+  if (gameState.started && !gameState.paused && !gameState.gameOver) {
+    if (gameState.activeMinigame) {
+      // Relógio principal pausa durante minigames; apenas timer do minigame roda
+      const mg = gameState.activeMinigame;
+      mg.timer -= dt;
+      if (mg.update) mg.update(dt);
+      updateMinigameHUD();
+      if (mg.timer <= 0) {
+        finishMinigame(false);
+      }
+    } else {
+      // Avança relógio municipal (10 horas = 600 min em ~4.5 minutos reais na vel 1x)
+      gameState.timeMinutes += dt * 2.2 * gameState.timeSpeed;
+      updateSunAndSky(gameState.timeMinutes);
+      checkTimelineMilestones();
+
+      hudRefreshAccum += dt;
+      if (hudRefreshAccum >= 0.35) {
+        hudRefreshAccum = 0;
+        updateHUD();
+      }
+    }
+  }
+}
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - lastTimestamp) / 1000);
+  lastTimestamp = now;
+
+  updateSimulation(dt);
+  updateCamera(dt);
+  updateWorldMarkers();
+  renderer.render(scene, camera);
+}
+
+// ==================== 13. INICIALIZAÇÃO & EVENT LISTENERS ====================
+function startNewGame() {
+  sound.init();
+  sound.playSuccess();
+  sound.startMusic();
+  clearMinigameScene();
+  gameState = INITIAL_STATE();
+  gameState.started = true;
+  document.getElementById('screen-menu').classList.add('hidden');
+  document.getElementById('screen-gameover').classList.add('hidden');
+  document.getElementById('hud-main').classList.remove('hidden');
+  setCameraPreset('overview');
+  updateHUD();
+  showToast('🏛️ Bom dia, Prefeito(a)! Expediente iniciado em Vila Cajuína!', 'success');
+}
+
+function saveGameToLocal() {
+  const { activeMinigame, ...serializable } = gameState;
+  localStorage.setItem('prefeito_por_um_dia_save', JSON.stringify(serializable));
+  sound.playCoin();
+  showToast('💾 Mandato salvo com sucesso no navegador!', 'success');
+}
+
+function loadSavedGame() {
+  const raw = localStorage.getItem('prefeito_por_um_dia_save');
+  if (!raw) return;
+  try {
+    const parsed = JSON.parse(raw);
+    gameState = { ...INITIAL_STATE(), ...parsed, started: true, paused: false, activeMinigame: null };
+    sound.init();
+    sound.startMusic();
+    document.getElementById('screen-menu').classList.add('hidden');
+    document.getElementById('hud-main').classList.remove('hidden');
+    updateSunAndSky(gameState.timeMinutes);
+    updateHUD();
+    showToast('💾 Mandato salvo carregado!', 'success');
+  } catch (err) {
+    showToast('Erro ao carregar progresso salvo.', 'urgent');
+  }
+}
+
+// Eventos de UI
+document.getElementById('btn-start-game').onclick = startNewGame;
+document.getElementById('btn-continue-game').onclick = loadSavedGame;
+document.getElementById('btn-play-again').onclick = startNewGame;
+document.getElementById('btn-restart-game').onclick = () => { closeAllModals(); startNewGame(); };
+document.getElementById('btn-end-menu').onclick = () => {
+  document.getElementById('screen-gameover').classList.add('hidden');
+  document.getElementById('screen-menu').classList.remove('hidden');
+  gameState.started = false;
+};
+document.getElementById('btn-back-menu').onclick = () => {
+  closeAllModals();
+  document.getElementById('hud-main').classList.add('hidden');
+  document.getElementById('screen-menu').classList.remove('hidden');
+  gameState.started = false;
+};
+
+document.getElementById('btn-how-to-play').onclick = () => { sound.playClick(); document.getElementById('modal-howto').classList.remove('hidden'); };
+document.getElementById('btn-close-howto').onclick = () => document.getElementById('modal-howto').classList.add('hidden');
+
+document.getElementById('btn-open-settings-menu').onclick = () => { sound.playClick(); document.getElementById('modal-settings').classList.remove('hidden'); };
+document.getElementById('btn-pause-settings').onclick = () => { document.getElementById('modal-settings').classList.remove('hidden'); };
+document.getElementById('btn-close-settings').onclick = () => document.getElementById('modal-settings').classList.add('hidden');
+document.getElementById('btn-save-settings').onclick = () => {
+  sound.sfxEnabled = document.getElementById('opt-sfx').checked;
+  sound.musicEnabled = document.getElementById('opt-music').checked;
+  renderer.shadowMap.enabled = document.getElementById('opt-shadows').checked;
+  sunLight.castShadow = renderer.shadowMap.enabled;
+  document.getElementById('modal-settings').classList.add('hidden');
+  showToast('⚙️ Configurações aplicadas!', 'info');
+};
+
+document.getElementById('btn-pause-game').onclick = () => {
+  sound.playClick();
+  gameState.paused = true;
+  document.getElementById('modal-pause').classList.remove('hidden');
+};
+document.getElementById('btn-resume-game').onclick = closeAllModals;
+
+document.getElementById('btn-speed-toggle').onclick = (e) => {
+  sound.playClick();
+  gameState.timeSpeed = gameState.timeSpeed === 1 ? 2 : 1;
+  e.target.textContent = gameState.timeSpeed === 1 ? '1x ▶' : '2x ⏩';
+};
+
+document.getElementById('btn-open-cityhall').onclick = () => openCityHallModal('incidents');
+document.getElementById('btn-close-cityhall').onclick = closeAllModals;
+document.querySelectorAll('.cityhall-tab').forEach(btn => {
+  btn.onclick = () => renderCityHallTab(btn.getAttribute('data-tab'));
+});
+
+document.getElementById('btn-open-minigames').onclick = openMinigamesModal;
+document.getElementById('btn-close-minigames').onclick = closeAllModals;
+document.getElementById('btn-quit-minigame').onclick = () => finishMinigame(false);
+document.getElementById('btn-save-game').onclick = saveGameToLocal;
+
+document.getElementById('btn-toggle-missions').onclick = (e) => {
+  const list = document.getElementById('hud-missions-list');
+  const hidden = list.classList.toggle('hidden');
+  e.target.textContent = hidden ? 'Mostrar' : 'Ocultar';
+};
+
+document.querySelectorAll('.cam-preset').forEach(btn => {
+  btn.onclick = () => {
+    sound.playClick();
+    setCameraPreset(btn.getAttribute('data-cam'));
+  };
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// Boot inicial da cena 3D
+window.onload = function () {
+  buildCity();
+  populateLivingCity();
+  if (localStorage.getItem('prefeito_por_um_dia_save')) {
+    document.getElementById('btn-continue-game').classList.remove('hidden');
+  }
+  animate(performance.now());
+};
+</script>
+</body>
+</html>

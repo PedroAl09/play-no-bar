@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>Doutor × Caramelo</title>
+<title>Castre o caramelo</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   html{font-size:clamp(14px,2.1vh,22px)}
@@ -44,7 +44,7 @@
 </head>
 <body>
 <canvas id="game"></canvas>
-<button id="fsbtn" title="Tela cheia (F)">⛶ Tela cheia (F)</button>
+<button id="fsbtn" title="sair">fechar</button>
 
 <div class="overlay" id="menu">
   <div class="card">
@@ -493,8 +493,11 @@ function toggleFS(){
     else { const p = (el.requestFullscreen || el.webkitRequestFullscreen).call(el); if(p && p.catch) p.catch(()=>{}); }
   }catch(e){}
 }
-document.getElementById('fsbtn').addEventListener('click', e => { e.currentTarget.blur(); toggleFS(); });
-let triedFS = false;
+/*fecha o jogo*/
+document.getElementById('fsbtn').addEventListener('click', e => {
+    e.currentTarget.blur();
+    window.location.href = '../index.html';
+});
 
 /* ============================================================
    UTILIDADES

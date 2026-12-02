@@ -44,7 +44,7 @@
 </head>
 <body>
 <canvas id="game"></canvas>
-<button id="fsbtn" title="sair">fechar</button>
+<button id="fsbtn" title="sair" onClick="window.close()">fechar</button>
 
 <div class="overlay" id="menu">
   <div class="card">
@@ -54,7 +54,6 @@
     <div class="keys"><span><kbd>A</kbd> esquerda</span><span><kbd>D</kbd> direita</span></div>
     <p>Cada desvio te aproxima do cachorro. Escorregar ou ser atingido faz você perder terreno — <b>3 batidas e acabou!</b></p>
     <button id="btnStart">Jogar</button>
-    <div class="hint">O jogo abre em tela cheia · F alterna tela cheia · No celular, toque na metade esquerda/direita</div>
   </div>
 </div>
 
@@ -62,7 +61,7 @@
   <div class="card">
     <img id="imgWin" class="scene" alt="O médico agarrando o cachorro caramelo">
     <h1 class="win">Vitória!</h1>
-    <p>O doutor alcançou o caramelo e deu um agarrão de desenho animado nele!</p>
+    <p>O agente alcançou o caramelo e cortou a bola dele!</p>
     <div class="stats">Desvios: <b id="wDodged">0</b> &nbsp;•&nbsp; Tempo: <b id="wTime">0:00</b> &nbsp;•&nbsp; Batidas: <b id="wSlips">0</b></div><br>
     <button id="btnWin">Jogar de novo</button>
     <div class="hint">Pressione Enter para recomeçar</div>
@@ -73,7 +72,7 @@
   <div class="card">
     <div class="hero" style="height:8rem"><img id="imgLose" alt="Médico" style="transform:rotate(-8deg)"></div>
     <h1 class="lose">Derrota!</h1>
-    <p>O doutor levou 3 tombos e o caramelo escapou. Hora de trocar os sapatos…</p>
+    <p>O caramelo escapou. Hora de trocar os sapatos…</p>
     <div class="stats">Desvios: <b id="lDodged">0</b> &nbsp;•&nbsp; Tempo: <b id="lTime">0:00</b></div><br>
     <button id="btnLose">Tentar de novo</button>
     <div class="hint">Pressione Enter para recomeçar</div>
@@ -494,10 +493,10 @@ function toggleFS(){
   }catch(e){}
 }
 /*fecha o jogo*/
-document.getElementById('fsbtn').addEventListener('click', e => {
+/*document.getElementById('fsbtn').addEventListener('click', e => {
     e.currentTarget.blur();
     window.location.href = '../index.html';
-});
+});*/
 
 /* ============================================================
    UTILIDADES
@@ -619,6 +618,8 @@ window.addEventListener('pointercancel', pointerEnd);
 const $ = id => document.getElementById(id);
 function showOverlay(id){ ['menu','win','lose'].forEach(n => $(n).classList.toggle('hidden', n !== id)); }
 function hideOverlays(){ ['menu','win','lose'].forEach(n => $(n).classList.add('hidden')); }
+
+let triedFS = false;
 
 function start(){
   if(state === 'play') return;
@@ -1148,3 +1149,5 @@ requestAnimationFrame(frame);
 </script>
 </body>
 </html>
+
+fechar

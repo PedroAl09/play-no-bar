@@ -163,6 +163,7 @@ body{
                             text-transform:uppercase;
                         }
                         p{
+                            font-family:'Courier New', Courier, monospace;
                             color:#000;
                         }
                     }
@@ -196,8 +197,8 @@ body{
                 }
 
                 &:nth-child(1) .front {
-                    background-image: url("./assets/game-thumbs/default-thumb.jpeg");
-                    background-size: cover;
+                    background-image: url("./assets/game-thumbs/castre-o-caramelo.png");
+                    background-size: 100% 100%;
                     background-position: center;
                 }
             }

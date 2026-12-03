@@ -15,5 +15,3 @@ o layout é organizado com o `display:flex`posicionando o `nav`abaixo da `sectio
 
 - `section`abriga os cards de cada jogo (que terão um efeito de "flip", onde, de um lado é exibido a capa do jogo e do outro, o titulo, descrição, como jogar, e botão de iniciar o jogo)
 
-**bugs encontrados**
-- [ ] os jogos adicionados por igor não estão funcionando

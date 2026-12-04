@@ -155,13 +155,8 @@ main {
         }
     }
 
-    /*section:nth-of-type(1) {
-        overflow-x:scroll;
-        scroll-behavior:smooth;
-    }*/
-
     > section {
-        width: min(1100px, 90%);
+        width: min(1100px, 100%);
         z-index: 1;
 
         > header {
@@ -377,6 +372,14 @@ main {
             display: flex;
             gap: 1em;
             overflow-x:scroll;
+            scrollbar-width: thin; /* aceita auto, thin ou none */
+            scrollbar-color: #ff7a00 transparent; /* thumb | track */
+
+            &::webkit-scrollbar-button{
+                display:none;
+                width:0px;
+                height:0px;
+            }
 
             > article {
                 flex-shrink: 0;
@@ -403,7 +406,7 @@ main {
                 }
 
                 &:nth-of-type(4) > div:first-child {
-                    background: orange;
+                    background-image:url(./assets/game-thumbs/uno-com-escada.jpeg);
                 }
 
                 > div:first-child,
@@ -442,18 +445,6 @@ main {
                 }
             }
         }
-
-
-
-
-
-
-
-
-
-
-
-
 
         &:last-of-type {
             margin-top: 150px;

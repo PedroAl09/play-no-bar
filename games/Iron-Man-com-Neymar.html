@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Aventura do Craque 3D</title>
+<title>Triatlo com Neymar</title>
 <style>
 :root{--ink:#fff;--card:rgba(10,30,70,.88);--accent:#ffd400;--accent2:#00a859;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--card:rgba(5,15,40,.92)}}
@@ -45,19 +45,17 @@ button.go:active{transform:translateY(3px);box-shadow:0 2px 0 #b37e00}
 <div id="pad"><button id="bl">◀</button><button id="bj">⬆</button><button id="br">▶</button></div>
 
 <div class="ov" id="menu"><div class="card">
-<h1>⚽ Aventura do Craque</h1>
+<h1>Triatlo com Neymar</h1>
 <p>Nade 🌊, pedale 🚴 e corra 🏃 até a linha de chegada do Iron Men!</p>
-<p>Desvie de águas-vivas 🪼, caranguejos 🦀 e capivaras 🦫.</p>
-<p>Fique de olho na barra de água sobre o craque: pegue as gotas 💧 ou o jogo acaba!</p>
+<p>Desvie de águas-vivas, caranguejos e capivaras 🦫.</p>
+<p>Fique de olho na barra de água sobre o Neymar: pegue as gotas 💧 ou o jogo acaba!</p>
 <input id="name" maxlength="14" value="Craque" aria-label="Nome do jogador">
-<p style="font-size:13px;opacity:.85">Mover: ← → ou A / D. Pular ou mergulhar: ↑ ou espaço (celular: botões ou deslize). Obstáculos grandes ou escuros não dá para pular: desvie de lado!</p>
-<div class="modes" id="modes"><button data-m="facil">🟢 Fácil</button><button data-m="normal" class="on">🟡 Normal</button><button data-m="dificil">🔴 Difícil</button><button data-m="iron">🏅 Estilo Iron Men</button></div>
-<p id="mdesc">3 vidas, ritmo equilibrado.</p>
+<p style="font-size:13px;opacity:.85">Mover: ← → ou A / D. Pular ou mergulhar: ↑ ou espaço. Obstáculos grandes ou escuros não dá para pular: desvie de lado!</p>
 <button class="go" id="play">JOGAR</button>
 </div></div>
 <div class="ov hide" id="banner"><div class="card" id="btxt"></div></div>
-<div class="ov hide" id="over"><div class="card"><h2>💥 GAME OVER</h2><p>Pontuação: <b id="os">0</b></p><p id="oph"></p><button class="go" id="again1">JOGAR DE NOVO</button><br><button class="sec" id="menu1">Trocar modo</button></div></div>
-<div class="ov hide" id="win"><div class="card"><h2>🏆 VOCÊ VENCEU!</h2><p>Completou as 3 fases do Iron Men!</p><p>Pontuação final: <b id="ws">0</b></p><button class="go" id="again2">JOGAR DE NOVO</button><br><button class="sec" id="menu2">Trocar modo</button></div></div>
+<div class="ov hide" id="over"><div class="card"><h2>💥 VOCÊ PERDEU!</h2><p>Pontuação: <b id="os">0</b></p><p id="oph"></p><button class="go" id="again1">JOGAR DE NOVO</button><br><button class="sec" id="menu1">Trocar modo</button></div></div>
+<div class="ov hide" id="win"><div class="card"><h2>🏆 VOCÊ VENCEU!</h2><p>Completou as 3 fases do Iron Men!</p><p>Pontuação final: <b id="ws">0</b></p><button class="go" id="again2">JOGAR DE NOVO</button><br></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>

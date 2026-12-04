@@ -9,3 +9,5 @@
 - [ ] documentar o funcionamento do projeto no Readme.md
 - [ x ] criar capas para os jogos que ainda não a têm seguindo o modelo da `assets/game-thumbs/castre-o-caramelo.png` (realista e caricato)
 - [ x ] adicionar a seção de `lore` os jogos que ainda não estão lá 
+
+**antes de fazer alterações no projeto, consulte a pasta `guia` para entender como cada parte do projeto funciona e como alterar**

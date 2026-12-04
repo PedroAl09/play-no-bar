@@ -1,4 +1,4 @@
-swi<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
@@ -124,6 +124,21 @@ swi<!DOCTYPE html>
       color: #ff8a7a;
       font-size: 11px;
     }
+
+    #fechar{
+      position: absolute;
+      top: 6px;
+      right: 75px;
+      margin-top: 10px;
+      padding: 6px 12px;
+      background: #e8802e;
+      color: #fff;
+      border: 2px solid #fdf3d0;
+      border-radius: 4px;
+      font-family: inherit;
+      font-weight: bold;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -131,6 +146,8 @@ swi<!DOCTYPE html>
   <aside id="painel-dev" class="painel-dev" hidden></aside>
   <main>
     <canvas id="jogo" width="480" height="270" aria-label="Jogo Pombo no Fio"></canvas>
+    <button id="fechar" onclick="fechar()">fechar</button>
+
   </main>
   <!-- imagens do jogo (PNG em base64) -->
   <script>
@@ -159,6 +176,12 @@ const IMAGENS = {
 // =========================================================
 //  Configurações do jogo: mexa aqui para ajustar
 // =========================================================
+
+function fechar(){
+  window.close();
+};
+
+
 const canvas = document.getElementById("jogo");
 const ctx = canvas.getContext("2d");
 ctx.imageSmoothingEnabled = false;

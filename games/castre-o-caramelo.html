@@ -49,10 +49,10 @@
 <div class="overlay" id="menu">
   <div class="card">
     <div class="hero"><img id="imgDoc" alt="Médico"><img id="imgDog" class="dog" alt="Cachorro caramelo assustado"></div>
-    <h1>Doutor × Caramelo</h1>
-    <p>O caramelo está assustado e deixando umas <b>surpresinhas</b> pela rua! Alcance-o, mas desvie das fezes, dos <b>carros</b> e das <b>motos</b>.</p>
+    <h1>Castre o caramelo</h1>
+    <p>Caramelo disparou pela rua<b>alcance-o!</b>mas desvie das fezes, dos <b>carros</b> e das <b>motos</b>.</p>
     <div class="keys"><span><kbd>A</kbd> esquerda</span><span><kbd>D</kbd> direita</span></div>
-    <p>Cada desvio te aproxima do cachorro. Escorregar ou ser atingido faz você perder terreno — <b>3 batidas e acabou!</b></p>
+    <p>Cada desvio te aproxima do cachorro. Escorregar ou ser atingido faz você ficar pra trás — <b>3 batidas e você será despistado!</b></p>
     <button id="btnStart">Jogar</button>
   </div>
 </div>
@@ -64,7 +64,6 @@
     <p>O agente alcançou o caramelo e cortou a bola dele!</p>
     <div class="stats">Desvios: <b id="wDodged">0</b> &nbsp;•&nbsp; Tempo: <b id="wTime">0:00</b> &nbsp;•&nbsp; Batidas: <b id="wSlips">0</b></div><br>
     <button id="btnWin">Jogar de novo</button>
-    <div class="hint">Pressione Enter para recomeçar</div>
   </div>
 </div>
 
@@ -75,7 +74,6 @@
     <p>O caramelo escapou. Hora de trocar os sapatos…</p>
     <div class="stats">Desvios: <b id="lDodged">0</b> &nbsp;•&nbsp; Tempo: <b id="lTime">0:00</b></div><br>
     <button id="btnLose">Tentar de novo</button>
-    <div class="hint">Pressione Enter para recomeçar</div>
   </div>
 </div>
 
@@ -492,11 +490,6 @@ function toggleFS(){
     else { const p = (el.requestFullscreen || el.webkitRequestFullscreen).call(el); if(p && p.catch) p.catch(()=>{}); }
   }catch(e){}
 }
-/*fecha o jogo*/
-/*document.getElementById('fsbtn').addEventListener('click', e => {
-    e.currentTarget.blur();
-    window.location.href = '../index.html';
-});*/
 
 /* ============================================================
    UTILIDADES

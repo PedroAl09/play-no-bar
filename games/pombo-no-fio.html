@@ -124,9 +124,26 @@ swi<!DOCTYPE html>
       color: #ff8a7a;
       font-size: 11px;
     }
+    #fechar{
+      padding: 10px 25px;
+      border-radius:5px;
+      outline:0;
+      border:none;
+      font-weight:bolder;
+      background-color: #e8802e;
+      color:#fff;
+      box-shadow:3px 3px 8px rgba(0, 0, 0, 0.5);
+      position:absolute;
+      right:1%;
+      top:2%;
+    }
   </style>
 </head>
 <body>
+  <!--botão que fecha a janela do jogo-->
+  <button id="fechar" type="button" onclick="Fechar()">
+    Fechar
+  </button>
   <!-- painel do modo dev (F2): aparece só quando ele está ligado -->
   <aside id="painel-dev" class="painel-dev" hidden></aside>
   <main>
@@ -159,6 +176,11 @@ const IMAGENS = {
 // =========================================================
 //  Configurações do jogo: mexa aqui para ajustar
 // =========================================================
+
+function Fechar(){
+  window.close();
+}
+
 const canvas = document.getElementById("jogo");
 const ctx = canvas.getContext("2d");
 ctx.imageSmoothingEnabled = false;

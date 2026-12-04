@@ -442,6 +442,36 @@ main {
                         flex-direction:column;
                         gap:1em;
                     }
+
+                    & div:nth-of-type(2){
+                        display:flex;
+                        align-items:center;
+                        justify-content:space-between;
+
+                        & button{
+                            padding:10px 25px;
+                            outline:0;
+                            border:none;
+                            border-radius:5px;
+                            font-weight:bolder;
+                        }
+
+                        > button {
+                            background-color:var(--text);
+                            color:var(--bg);
+                        }
+
+                        > a > button {
+                            background-color:var(--primary);
+                            color:var(--text);
+                            transition:300ms;
+
+                            &:hover{
+                                transform:scale(1.1,1.1);
+                                box-shadow:5px 5px 10px var(--bg);
+                            }
+                        }
+                    }
                 }
             }
         }

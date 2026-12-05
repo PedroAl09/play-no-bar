@@ -78,6 +78,7 @@ main {
         backdrop-filter: blur(15px);
         box-shadow: 0 15px 40px rgba(0, 0, 0, 0.35);
         z-index: 5;
+        position:sticky;
         animation: animation-move-from-left 800ms ease both;
 
         h1 {
@@ -138,6 +139,7 @@ main {
             line-height: 0.9;
             letter-spacing: -4px;
             text-transform: uppercase;
+            line-height:120px;
 
             strong {
                 display: block;

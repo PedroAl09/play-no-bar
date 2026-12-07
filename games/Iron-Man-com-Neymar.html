@@ -52,12 +52,13 @@ button.sec:hover{background:rgba(255,212,0,.2)}
 .touch #pad{display:flex}
 #combo{font-size:13px;color:var(--accent)}
 .conf{position:fixed;top:-30px;font-size:26px;animation:fall 3.5s linear forwards;pointer-events:none;z-index:30}
+#fechar{padding:8px 20px; border:2px solid #000; background-color:#ce9656; position:absolute; top:5%; right:5%; border-radius:5px; font-weight:bolder; color:#fff; z-index:10}
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-
+<button type="button" id="fechar" onClick="window.close()">Fechar</button>
 <div id="hud">
   <div><div class="big" id="lives"></div><div id="who" style="font-size:13px"></div></div>
   <div style="text-align:center"><div id="ph" style="font-size:14px;color:var(--accent)"></div></div>

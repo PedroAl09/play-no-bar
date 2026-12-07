@@ -102,12 +102,12 @@
       background: radial-gradient(circle at center, transparent 48%, rgba(255, 255, 255, 0.16) 85%, rgba(56, 189, 248, 0.45) 100%);
       pointer-events: none;
     }
+    #fechar{padding:8px 20px; border:2px solid #000; background-color:#60d8d2; position:absolute; top:5%; right:5%; border-radius:5px}
   </style>
 </head>
 <body>
   <!-- Container WebGL 3D -->
   <div id="game-canvas-container"></div>
-
   <!-- Efeito visual de velocidade / vento na borda da tela -->
   <div id="speed-overlay" class="fixed inset-0 z-10 speed-lines opacity-0 transition-opacity duration-200 pointer-events-none"></div>
 
@@ -115,11 +115,11 @@
   <div id="flash-overlay" class="fixed inset-0 z-10 pointer-events-none opacity-0 transition-opacity duration-150"></div>
 
   <!-- Botão Global de Som (Sempre acessível no topo direito) -->
-  <button id="btn-mute" title="Alternar Som" class="fixed top-3 right-3 z-50 glass-panel hover:bg-slate-800 text-white p-2.5 rounded-xl shadow-lg flex items-center gap-1.5 text-xs font-bold cursor-pointer">
+  <!--<button id="btn-mute" title="Alternar Som" class="fixed top-3 right-3 z-50 glass-panel hover:bg-slate-800 text-white p-2.5 rounded-xl shadow-lg flex items-center gap-1.5 text-xs font-bold cursor-pointer">
     <span id="mute-icon" class="text-lg">🔊</span>
     <span class="hidden sm:inline" id="mute-label">SOM ON</span>
-  </button>
-
+  </button>-->
+    <button type="button" id="fechar" onclick="window.close()">fechar</button>
   <!-- ==================== TELA 1: INICIAL ==================== -->
   <div id="screen-start" class="fixed inset-0 z-30 flex flex-col justify-between items-center p-4 sm:p-8 bg-gradient-to-b from-slate-950/65 via-transparent to-slate-950/85">
     <!-- Cabeçalho / Logo -->

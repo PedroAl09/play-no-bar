@@ -404,14 +404,14 @@ main {
                 }
 
                 &:nth-of-type(3) > div:first-child {
-                    background-image:url(./assets/game-thumbs/pombo-vingativo.jpeg);
+                    background-image:url(./assets/game-thumbs/pombo-no-fio.jpeg);
                 }
 
                 &:nth-of-type(4) > div:first-child {
                     background-image:url(./assets/game-thumbs/uno-com-escada.jpeg);
                 }
                 &:nth-of-type(5) > div:first-child {
-                    background-image:url(./assets/game-thumbs/uno-com-escada.jpeg);
+                    background-image:url(./assets/game-thumbs/carrinho-de-rolima.jpeg);
                 }
 
                 > div:first-child,

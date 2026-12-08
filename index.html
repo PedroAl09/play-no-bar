@@ -22,7 +22,7 @@
             </h1>
             <article>
                 <button type="button"><a href="#universo"><button type="button">Universo</button></a></button>
-                <button type="button">Ranking</button>
+                <button type="button" id="btn-ranking">Ranking</button>
                 <button type="button">Sobre</button>
             </article>
         </nav>
@@ -403,6 +403,28 @@
             </span>
         </footer>
     </main>
+
+    <!-- ===== RANKING ===== -->
+    <dialog id="ranking" aria-labelledby="ranking-titulo">
+        <header>
+            <div>
+                <span>RANKING GERAL</span>
+                <h2 id="ranking-titulo">
+                    Quem manda
+                    <strong>no bar?</strong>
+                </h2>
+            </div>
+            <button type="button" id="ranking-fechar" aria-label="Fechar ranking">✕</button>
+        </header>
+        <ol id="ranking-lista"></ol>
+        <p>
+            Cada jogo aberto vale +10 pontos. Os outros jogadores
+            não param de jogar, então se aguenta aí.
+        </p>
+    </dialog>
+
+    <!-- aviso rápido quando um bot passa o usuário no ranking -->
+    <div id="aviso-ranking" role="status" aria-live="polite"></div>
     <script src="./script.js"></script>
 </body>
 </html>

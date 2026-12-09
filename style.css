@@ -66,8 +66,9 @@ main {
     }
 
     > nav {
+        position: fixed;
         width: min(1100px, 90%);
-        margin-top: 24px;
+        top: 24px;
         padding: 14px 20px;
         display: flex;
         align-items: center;
@@ -78,7 +79,7 @@ main {
         backdrop-filter: blur(15px);
         box-shadow: 0 15px 40px rgba(0, 0, 0, 0.35);
         z-index: 5;
-        position:sticky;
+        
         animation: animation-move-from-left 800ms ease both;
 
         h1 {

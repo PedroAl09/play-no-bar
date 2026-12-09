@@ -102,7 +102,19 @@
       background: radial-gradient(circle at center, transparent 48%, rgba(255, 255, 255, 0.16) 85%, rgba(56, 189, 248, 0.45) 100%);
       pointer-events: none;
     }
-    #fechar{padding:8px 20px; border:2px solid #000; background-color:#60d8d2; position:absolute; top:5%; right:5%; border-radius:5px}
+#fechar {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 100;
+  padding: 8px 16px;
+  border: 2px solid #000;
+  border-radius: 8px;
+  background-color: #60d8d2;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+}
   </style>
 </head>
 <body>
@@ -119,7 +131,8 @@
     <span id="mute-icon" class="text-lg">🔊</span>
     <span class="hidden sm:inline" id="mute-label">SOM ON</span>
   </button>-->
-    <button type="button" id="fechar" onclick="window.close()">fechar</button>
+<button type="button" id="fechar">✕ Fechar</button>
+
   <!-- ==================== TELA 1: INICIAL ==================== -->
   <div id="screen-start" class="fixed inset-0 z-30 flex flex-col justify-between items-center p-4 sm:p-8 bg-gradient-to-b from-slate-950/65 via-transparent to-slate-950/85">
     <!-- Cabeçalho / Logo -->
@@ -410,6 +423,8 @@
         this.initialized = false;
       }
 
+
+      
       init() {
         if (this.initialized) {
           if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
@@ -1682,6 +1697,14 @@
       const muted = sound.toggleMute();
       document.getElementById('mute-icon').textContent = muted ? '🔇' : '🔊';
       document.getElementById('mute-label').textContent = muted ? 'MUDO' : 'SOM ON';
+    });
+
+    document.getElementById('fechar').addEventListener('click', () => {
+      window.close();
+      // Se o navegador bloquear o fechamento, sai da página do jogo
+      setTimeout(() => {
+        if (!window.closed) window.location.href = 'about:blank';
+      }, 150);
     });
 
     document.getElementById('btn-go-difficulty').addEventListener('click', () => {

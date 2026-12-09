@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Triatlo com Neymar</title>
+<title>Aventura do Craque - Edição Seleção</title>
 <style>
 :root{--ink:#fff;--card:rgba(10,30,70,.90);--accent:#ffd400;--accent2:#00a859;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--card:rgba(5,15,40,.93)}}
@@ -38,13 +38,16 @@ button.go:active{transform:translateY(3px);box-shadow:0 2px 0 #b37e00}
 #mdesc{font-size:12px;opacity:.92;min-height:28px;margin-top:4px}
 button.sec{margin-top:8px;padding:10px 20px;font-size:15px;font-weight:800;border-radius:30px;border:2px solid var(--accent);background:rgba(255,255,255,.08);color:var(--ink);cursor:pointer;width:100%}
 button.sec:hover{background:rgba(255,212,0,.2)}
+button.danger{margin-top:8px;padding:10px 20px;font-size:14px;font-weight:800;border-radius:30px;border:2px solid #ff5a5a;background:rgba(230,59,46,.25);color:#ffd6d6;cursor:pointer;width:100%}
+button.danger:hover{background:rgba(230,59,46,.5);color:#fff}
 .hide{display:none!important}
 #banner{pointer-events:none;background:transparent}
 #banner .card{white-space:pre-line;font-size:22px;font-weight:900;background:rgba(0,40,90,.88)}
 #flash{position:fixed;inset:0;background:#f00;opacity:0;pointer-events:none;transition:opacity .35s;z-index:15}
-#topBtns{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 76px);z-index:12;display:flex;gap:8px}
-.top-btn{width:42px;height:42px;border-radius:50%;border:2px solid #fff;background:rgba(6,33,63,.75);color:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,.4);backdrop-filter:blur(4px)}
-.top-btn:active{transform:scale(.92)}
+#topBtns{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 76px);z-index:25;display:flex;gap:8px;align-items:center}
+.top-btn{height:42px;min-width:42px;padding:0 10px;border-radius:25px;border:2px solid #fff;background:rgba(6,33,63,.82);color:#fff;font-size:16px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:0 3px 10px rgba(0,0,0,.45);backdrop-filter:blur(4px)}
+.top-btn.close-top{border-color:#ff6b6b;background:rgba(180,25,25,.9);font-size:13px;padding:0 13px}
+.top-btn:active{transform:scale(.93)}
 #specBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 115px);z-index:12;padding:10px 20px;border-radius:30px;border:2px solid #fff;background:linear-gradient(90deg,#00a859,#ffd400);color:#06213f;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 0 18px rgba(255,212,0,.8);animation:pulse 1s infinite}
 @keyframes pulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.07)}}
 #pad{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:none;justify-content:space-between;padding:0 16px;z-index:10}
@@ -52,13 +55,12 @@ button.sec:hover{background:rgba(255,212,0,.2)}
 .touch #pad{display:flex}
 #combo{font-size:13px;color:var(--accent)}
 .conf{position:fixed;top:-30px;font-size:26px;animation:fall 3.5s linear forwards;pointer-events:none;z-index:30}
-#fechar{padding:8px 20px; border:2px solid #000; background-color:#ce9656; position:absolute; top:5%; right:5%; border-radius:5px; font-weight:bolder; color:#fff; z-index:10}
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<button type="button" id="fechar" onClick="window.close()">Fechar</button>
+
 <div id="hud">
   <div><div class="big" id="lives"></div><div id="who" style="font-size:13px"></div></div>
   <div style="text-align:center"><div id="ph" style="font-size:14px;color:var(--accent)"></div></div>
@@ -72,6 +74,7 @@ button.sec:hover{background:rgba(255,212,0,.2)}
   <button class="top-btn hide" id="homeBtn" title="Voltar para Página Inicial" aria-label="Página Inicial">🏠</button>
   <button class="top-btn hide" id="pauseBtn" title="Pausar Jogo" aria-label="Pausar">⏸️</button>
   <button class="top-btn" id="snd" title="Som" aria-label="Som">🔊</button>
+  <button class="top-btn close-top" id="closeBtn" title="Sair da aba do jogo" aria-label="Sair da aba">🚪 Sair</button>
 </div>
 
 <button id="specBtn" class="hide">🔥 MODO CRAQUE PRONTO! (Shift)</button>
@@ -80,22 +83,85 @@ button.sec:hover{background:rgba(255,212,0,.2)}
 
 <!-- MENU PRINCIPAL -->
 <div class="ov" id="menu"><div class="card">
-<h1>Triatlo com Neymar</h1>
-<p>Nade 🌊, pedale 🚴 e corra 🏃 até a linha de chegada do Iron Men!</p>
-<p>Desvie de águas-vivas, caranguejos e capivaras 🦫.</p>
-<p>Fique de olho na barra de água sobre o Neymar: pegue as gotas 💧 ou o jogo acaba!</p>
-<input id="name" maxlength="14" value="Craque" aria-label="Nome do jogador">
-<p style="font-size:13px;opacity:.85">Mover: ← → ou A / D. Pular ou mergulhar: ↑ ou espaço. Obstáculos grandes ou escuros não dá para pular: desvie de lado!</p>
-<button class="go" id="play">JOGAR</button>
+  <h1>⚽ Aventura do Craque</h1>
+  <p>Nade 🌊, pedale 🚴 e corra 🏃 até a linha de chegada do Iron Men!</p>
+  
+  <div class="sec-lbl">1. Escolha seu Craque</div>
+  <div class="grid-sel five" id="players">
+    <button data-p="neymar" class="on"><span>🇧🇷 #10</span><b>Neymar</b></button>
+    <button data-p="vini"><span>⚡ #7</span><b>Vini Jr</b></button>
+    <button data-p="rodrygo"><span>🌟 #11</span><b>Rodrygo</b></button>
+    <button data-p="endrick"><span>💪 #9</span><b>Endrick</b></button>
+    <button data-p="marta"><span>👑 #10</span><b>Marta</b></button>
+  </div>
+  <div class="perk-box" id="pperk">✨ Bônus Neymar Jr: +20% de pontos em cada combo!</div>
+
+  <div class="sec-lbl">2. Uniforme da Seleção</div>
+  <div class="grid-sel five" id="kits">
+    <button data-k="amarela" class="on"><span class="kit-dot" style="background:linear-gradient(135deg,#ffd400 60%,#00a859 60%)"></span><b>Canarinho</b></button>
+    <button data-k="azul"><span class="kit-dot" style="background:linear-gradient(135deg,#1b4fd8 60%,#ffd400 60%)"></span><b>Azul</b></button>
+    <button data-k="branca"><span class="kit-dot" style="background:linear-gradient(135deg,#ffffff 60%,#1b4fd8 60%)"></span><b>Branca</b></button>
+    <button data-k="preta"><span class="kit-dot" style="background:linear-gradient(135deg,#18181c 60%,#ffd400 60%)"></span><b>All-Black</b></button>
+    <button data-k="verde"><span class="kit-dot" style="background:linear-gradient(135deg,#00a859 60%,#ffd400 60%)"></span><b>Verde</b></button>
+  </div>
+
+  <div class="sec-lbl">3. Apelido & Dificuldade</div>
+  <input id="name" maxlength="14" value="Neymar Jr" aria-label="Nome do jogador">
+  <div class="modes" id="modes">
+    <button data-m="facil">🟢 Fácil</button>
+    <button data-m="normal" class="on">🟡 Normal</button>
+    <button data-m="dificil">🔴 Difícil</button>
+    <button data-m="iron">🏅 Estilo Iron Men</button>
+  </div>
+  <p id="mdesc">3 vidas, ritmo equilibrado.</p>
+  <p style="font-size:11px;opacity:.8">Pegue gotas 💧 para não desidratar! Novos itens: ⚡ Turbo e 🧲 Ímã.</p>
+  <button class="go" id="play">JOGAR AGORA</button>
+  <button class="danger" id="closeMenu">🚪 Sair da Aba do Jogo</button>
+</div></div>
+
+<!-- PAUSA -->
+<div class="ov hide" id="pauseOv"><div class="card">
+  <h2>⏸️ JOGO PAUSADO</h2>
+  <p>Respire fundo, beba água 💧 e continue a prova!</p>
+  <button class="go" id="resumeBtn">CONTINUAR</button>
+  <button class="sec" id="menuPause">🏠 Voltar para Página Inicial</button>
+  <button class="danger" id="closePause">🚪 Sair da Aba do Jogo</button>
+</div></div>
+
+<!-- JOGO FECHADO (FALLBACK CASO O NAVEGADOR BLOQUEIE WINDOW.CLOSE) -->
+<div class="ov hide" id="closedOv" style="background:#041529;z-index:40"><div class="card">
+  <h2>👋 VOCÊ SAIU DO JOGO</h2>
+  <p>Seu navegador bloqueia o fechamento automático desta aba pelo código.</p>
+  <p>Você já pode fechar esta guia no <b>X</b> do navegador.</p>
+  <button class="go" id="reopenBtn">🔄 VOLTAR PARA O JOGO</button>
 </div></div>
 
 <div class="ov hide" id="banner"><div class="card" id="btxt"></div></div>
-<div class="ov hide" id="over"><div class="card"><h2>💥 VOCÊ PERDEU!</h2><p>Pontuação: <b id="os">0</b></p><p id="oph"></p><button class="go" id="again1">JOGAR DE NOVO</button><br><button class="sec" id="menu1">Trocar modo</button></div></div>
-<div class="ov hide" id="win"><div class="card"><h2>🏆 VOCÊ VENCEU!</h2><p>Completou as 3 fases do Iron Men!</p><p>Pontuação final: <b id="ws">0</b></p><button class="go" id="again2">JOGAR DE NOVO</button><br><button class="sec" id="menu2">Menu</button></div></div>
-<div class="ov hide" id="pauseOv"><div class="card"><h2>⏸️ PAUSADO</h2><button class="go" id="resumeBtn">CONTINUAR</button><br><button class="sec" id="menuPause">Menu</button></div></div>
+
+<div class="ov hide" id="over"><div class="card">
+  <h2>💥 FIM DE PROVA</h2>
+  <p>Pontuação: <b id="os">0</b></p>
+  <p id="oph"></p>
+  <button class="go" id="again1">JOGAR DE NOVO</button>
+  <button class="sec" id="menu1">🏠 Voltar para Página Inicial</button>
+  <button class="danger" id="closeOver">🚪 Sair da Aba do Jogo</button>
+</div></div>
+
+<div class="ov hide" id="win"><div class="card">
+  <h2>🏆 VOCÊ VENCEU!</h2>
+  <p>Completou as 3 fases do Iron Men pela Seleção!</p>
+  <p>Pontuação final: <b id="ws">0</b></p>
+  <button class="go" id="again2">JOGAR DE NOVO</button>
+  <button class="sec" id="menu2">🏠 Voltar para Página Inicial</button>
+  <button class="danger" id="closeWin">🚪 Sair da Aba do Jogo</button>
+</div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
+// const btnfechar = document.querySelector("homeBtn");
+// btnfechar.addEventListener("click", function(){
+// window.close()
+// })
 (function(){
 if('ontouchstart' in window||navigator.maxTouchPoints>0)document.documentElement.classList.add('touch');
 var $=function(i){return document.getElementById(i)};
@@ -142,17 +208,12 @@ function limb(x,y,len,c,w){var g=new THREE.Group();g.position.set(x,y,0);box(w,l
 function buildCharacter(){
   while(P.body.children.length)P.body.remove(P.body.children[0]);
   var pl=PLAYERS[selPlayer],kt=KITS[selKit],sk=pl.skin;
-  // Tronco e Camisa da Seleção
   box(.9,1,.5,kt.shirt,0,1.55,0,P.body);
   box(.92,.13,.52,kt.collar,0,2.02,0,P.body);
-  // Detalhe lateral da camisa
   box(.94,.12,.51,kt.collar,0,1.12,0,P.body);
-  // Calção e listra lateral
   box(.9,.45,.5,kt.shorts,0,.97,0,P.body);
   box(.93,.45,.12,kt.stripe,0,.97,0,P.body);
-  // Cabeça
   sph(.42,sk,0,2.35,0,P.body);
-  // Cabelos personalizados por craque
   if(pl.hair==='mohawk'){
     box(.5,.14,.5,pl.hairC,0,2.7,0,P.body);
     box(.14,.22,.44,pl.hiC,0,2.78,0,P.body);
@@ -166,15 +227,13 @@ function buildCharacter(){
     box(.52,.11,.52,pl.hairC,0,2.69,0,P.body);
   }else if(pl.hair==='ponytail'){
     box(.56,.18,.56,pl.hairC,0,2.68,0,P.body);
-    box(.58,.08,.58,pl.hiC,0,2.62,0,P.body); // faixa da Marta
-    box(.22,.45,.22,pl.hairC,0,2.45,-.42,P.body); // rabo de cavalo
+    box(.58,.08,.58,pl.hiC,0,2.62,0,P.body);
+    box(.22,.45,.22,pl.hairC,0,2.45,-.42,P.body);
   }
-  // Braços com manga da camisa
   P.aL=limb(-.6,1.95,.9,sk,.28);
   P.aR=limb(.6,1.95,.9,sk,.28);
   box(.31,.34,.31,kt.shirt,0,-.15,0,P.aL);
   box(.31,.34,.31,kt.shirt,0,-.15,0,P.aR);
-  // Pernas com meião e chuteira
   P.lL=limb(-.25,.85,.85,sk,.3);
   P.lR=limb(.25,.85,.85,sk,.3);
   box(.31,.42,.31,kt.socks,0,-.62,0,P.lL);
@@ -251,7 +310,7 @@ try{best=+localStorage.getItem('craque_best')||0}catch(e){}
 $('best').textContent=best;
 
 function hearts(){var s='';for(var i=0;i<MODES[mode].lives;i++)s+=i<lives?'❤️':'🖤';$('lives').textContent=s}
-function banner(t,ms,cb){$('btxt').textContent=t;$('banner').classList.remove('hide');setTimeout(function(){$('banner').classList.add('hide');if(st!=='menu')cb&&cb()},ms)}
+function banner(t,ms,cb){$('btxt').textContent=t;$('banner').classList.remove('hide');setTimeout(function(){$('banner').classList.add('hide');if(st!=='menu'&&st!=='closed')cb&&cb()},ms)}
 
 function updPowerHud(){
   var h='';
@@ -291,9 +350,9 @@ function newGame(){
   var MD0=MODES[mode];DUR=MD0.dur;
   $('who').textContent=name+' • '+MD0.label;
   lives=MD0.lives;score=0;inv=0;lane=1;px=0;hearts();$('score').textContent=0;
-  ['menu','over','win','pauseOv'].forEach(function(x){$(x).classList.add('hide')});
+  ['menu','over','win','pauseOv','closedOv'].forEach(function(x){$(x).classList.add('hide')});
   $('hud').style.display='flex';$('bar').style.display='block';
-  $('homeBtn').classList.remove('hide');$('pauseBtn').classList.remove('hide');
+  $('homeBtn').classList.remove('hide');$('pauseBtn').classList.remove('hide');$('topBtns').style.display='flex';
   P.root.visible=true;
   startPhase(0);
 }
@@ -319,13 +378,37 @@ function win(){
 function toMenu(){
   paused=false;turbo=0;magnet=0;shield=false;specReady=false;inv=0;hurt=0;py=0;vy=0;dv=0;cd=0;
   P.root.visible=true;shM.visible=false;tbM.visible=false;
-  ['over','win','pauseOv','banner'].forEach(function(x){$(x).classList.add('hide')});
+  ['over','win','pauseOv','banner','closedOv'].forEach(function(x){$(x).classList.add('hide')});
   $('hud').style.display='none';$('bar').style.display='none';$('pwHud').style.display='none';
   $('homeBtn').classList.add('hide');$('pauseBtn').classList.add('hide');$('specBtn').classList.add('hide');
+  $('topBtns').style.display='flex';
   $('fill').style.width='0';
   st='menu';ph=0;lane=1;px=0;
   buildPhase(0);
   $('menu').classList.remove('hide');
+}
+
+function exitTab(){
+  paused=false;st='closed';
+  ['menu','over','win','pauseOv','banner'].forEach(function(x){$(x).classList.add('hide')});
+  $('hud').style.display='none';$('bar').style.display='none';$('pwHud').style.display='none';
+  $('specBtn').classList.add('hide');$('topBtns').style.display='none';
+  $('closedOv').classList.remove('hide');
+
+  // 1. Tenta fechar a aba diretamente
+  try{window.close()}catch(e){}
+  try{window.open('','_self','');window.close()}catch(e){}
+
+  // 2. Se o navegador bloquear o fechamento automático, volta no histórico ou limpa a aba
+  setTimeout(function(){
+    if(!window.closed){
+      if(window.history.length>1){
+        window.history.back();
+      }else{
+        try{window.location.replace('about:blank')}catch(e){}
+      }
+    }
+  },150);
 }
 
 function togglePause(){
@@ -342,8 +425,9 @@ function togglePause(){
 }
 
 $('play').onclick=$('again1').onclick=$('again2').onclick=newGame;
-$('menu1').onclick=$('menu2').onclick=$('menuPause').onclick=$('homeBtn').onclick=toMenu;
+$('menu1').onclick=$('menu2').onclick=$('menuPause').onclick=$('homeBtn').onclick=$('reopenBtn').onclick=toMenu;
 $('pauseBtn').onclick=$('resumeBtn').onclick=togglePause;
+$('closeBtn').onclick=$('closeMenu').onclick=$('closePause').onclick=$('closeOver').onclick=$('closeWin').onclick=exitTab;
 
 // Seleção de Craques
 Array.prototype.forEach.call(document.querySelectorAll('#players button'),function(b){
@@ -418,12 +502,10 @@ function mkItem(t,l,z){
  else if(t==='water'){sph(.5,0x2aa8ff,0,-.1,0,g);var cn=new THREE.Mesh(G('cone',function(){return new THREE.ConeGeometry(.4,.8,12)}),M(0x2aa8ff));cn.position.y=.6;g.add(cn);sph(.14,0xffffff,-.2,0,.4,g);g.scale.setScalar(1.3)}
  else if(t==='shield'){sph(.65,0x5ec8ff,0,0,0,g,.6);box(.35,.35,.35,0xffffff,0,0,0,g)}
  else if(t==='turbo'){
-   // Raio dourado/verde
    var b1=box(.28,.65,.2,0xffd400,-.06,.18,0,g);b1.rotation.z=-.35;
    var b2=box(.28,.65,.2,0x00a859,.06,-.18,0,g);b2.rotation.z=-.35;
  }
  else if(t==='magnet'){
-   // Ímã em U vermelho e prata
    box(.18,.6,.18,0xe63b2e,-.25,.05,0,g);
    box(.18,.6,.18,0xe63b2e,.25,.05,0,g);
    box(.68,.18,.18,0xe63b2e,0,-.22,0,g);
@@ -464,7 +546,7 @@ function actUpd(dt){
   if(ph===0){if(dv>0)dv-=dt;else if(cd>0)cd-=dt;py+=((dv>0?-1.4:0)-py)*Math.min(1,dt*14)}
   else if(py>0||vy>0){vy-=32*dt;py+=vy*dt;if(py<=0){py=0;vy=0;emit(px,.1,.5,0xe8d6a0,6,2,0)}}
  }else{py=0;vy=0;dv=0;cd=0}
- psh.visible=ph>0&&st!=='menu';psh.position.set(px,.06,0);psh.scale.setScalar(Math.max(.4,1.1-py*.25));hbUpd()
+ psh.visible=ph>0&&st!=='menu'&&st!=='closed';psh.position.set(px,.06,0);psh.scale.setScalar(Math.max(.4,1.1-py*.25));hbUpd()
 }
 function mkFinish(){fin=new THREE.Group();
  box(.5,7,.5,0xffffff,-5.2,3.5,0,fin);box(.5,7,.5,0xffffff,5.2,3.5,0,fin);box(10.9,.5,.6,0x222222,0,7,0,fin);
@@ -510,7 +592,7 @@ function spawn(){var n=Math.random()<(.3+pt*.01)*MODES[mode].dbl?2:1,free=[0,1,2
 
 function pose(dt){
  var t=tt,p=ph,r=P.root;
- if(st==='menu'){
+ if(st==='menu'||st==='closed'){
    P.bike.visible=false;
    P.body.position.set(0,Math.abs(Math.sin(t*4))*.1,0);
    P.body.rotation.set(0,Math.sin(t*1.2)*.55,0);
@@ -575,7 +657,6 @@ function loop(){
 
   if(active&&Math.abs(o.position.z)<1.3&&Math.abs(o.position.x-px)<1.15&&!(u.k==='a'&&(ph===0?py<-.8:py>1.1))){
    if(turbo>0){
-     // Destrói obstáculo no Modo Turbo!
      sfx('smash');
      emit(o.position.x,1.2,o.position.z,0xffd400,15,6,1);
      score+=80*mult();
@@ -616,19 +697,19 @@ function loop(){
  partUpd(dt);actUpd(dt);skyUpd(dt);
 
  // Jogador
- if(st!=='menu'){
+ if(st!=='menu'&&st!=='closed'){
   px+=(LANES[lane]-px)*Math.min(1,dt*pl.laneSpd);
   P.root.position.set(px,0,0);
   P.root.rotation.z=(px-LANES[lane])*.12;
  }
- shM.visible=shield&&st!=='menu';
- tbM.visible=turbo>0&&st!=='menu';
- if(hurt>0){hurt-=dt;P.root.rotation.y=(1-hurt/.7)*6.283}else if(st!=='menu')P.root.rotation.y=0;
+ shM.visible=shield&&st!=='menu'&&st!=='closed';
+ tbM.visible=turbo>0&&st!=='menu'&&st!=='closed';
+ if(hurt>0){hurt-=dt;P.root.rotation.y=(1-hurt/.7)*6.283}else if(st!=='menu'&&st!=='closed')P.root.rotation.y=0;
  pose(dt);
- if(st!=='menu')P.root.position.y+=py;
+ if(st!=='menu'&&st!=='closed')P.root.position.y+=py;
 
  var c=PH[ph].cam;shake=Math.max(0,shake-dt);
- if(st==='menu'){
+ if(st==='menu'||st==='closed'){
   cam.position.set(0,2.8,6.2);cam.lookAt(0,1.4,0);
  }else{
   cam.position.set(px*.5+(Math.random()-.5)*shake,c[1]+(Math.random()-.5)*shake,c[2]+(turbo>0?.6:0));

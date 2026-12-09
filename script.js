@@ -1,4 +1,7 @@
 const cards = document.querySelectorAll("section > div > article");
+const ranking = document.querySelector("#ranking");
+const abrirRank = document.querySelector("#abrir-rank");
+const fecharRank = document.querySelector("#fechar-rank");
 
 cards.forEach(card => {
 
@@ -17,4 +20,15 @@ cards.forEach(card => {
         card.dataset.flipped = "false";
     });
 
+});
+
+
+// Abrir ranking
+abrirRank.addEventListener("click", () => {
+    ranking.style.display = "block";
+});
+
+// Fechar ranking
+fecharRank.addEventListener("click", () => {
+    ranking.style.display = "none";
 });

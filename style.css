@@ -631,7 +631,8 @@ main {
 
 /* ============ RANKING ================ */
 
-#ranking {
+#ranking,
+#perfil {
     margin: auto;
     width: min(520px, 92vw);
     padding: 26px;
@@ -752,6 +753,143 @@ main {
         color: var(--text-muted);
         font-size: 0.78rem;
         line-height: 1.6;
+    }
+}
+
+/* ============ PERFIL (usa a base do #ranking acima) ================ */
+
+#perfil {
+    display: none;
+
+    &[open] {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+    }
+
+    > header {
+        margin-bottom: 0;
+    }
+
+    > figure {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 14px;
+        background: var(--surface-light);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+
+        > span {
+            width: 76px;
+            height: 76px;
+            flex-shrink: 0;
+            display: grid;
+            place-items: center;
+            font-size: 2.4rem;
+            background: var(--bg);
+            border: 3px solid var(--primary);
+            border-radius: 50%;
+            box-shadow: 0 0 24px rgba(217, 108, 59, 0.25);
+        }
+
+        figcaption {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 8px;
+
+            strong {
+                max-width: 100%;
+                font-size: 1.4rem;
+                text-transform: uppercase;
+                letter-spacing: -0.5px;
+                overflow-wrap: anywhere;
+            }
+
+            mark {
+                padding: 5px 12px;
+                background: rgba(217, 108, 59, 0.15);
+                color: var(--primary-light);
+                border: 1px solid var(--primary);
+                border-radius: 999px;
+                font-size: 0.64rem;
+                font-weight: 900;
+                letter-spacing: 2px;
+                text-transform: uppercase;
+            }
+        }
+    }
+
+    > fieldset {
+        padding: 0;
+        border: 0;
+
+        legend {
+            margin-bottom: 10px;
+            color: var(--text-muted);
+            font-size: 0.68rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        > div {
+            display: flex;
+            gap: 8px;
+
+            button {
+                flex: 1;
+                aspect-ratio: 1;
+                font-size: 1.5rem;
+                background: var(--surface-light);
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                cursor: pointer;
+                transition: 180ms;
+
+                &:hover {
+                    border-color: var(--border-light);
+                    transform: translateY(-3px);
+                }
+
+                &[aria-pressed="true"] {
+                    border-color: var(--primary);
+                    background: rgba(217, 108, 59, 0.2);
+                }
+            }
+        }
+    }
+
+    > label {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        color: var(--text-muted);
+        font-size: 0.68rem;
+        font-weight: 800;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+
+        input,
+        select {
+            padding: 12px 14px;
+            background: var(--surface-light);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font: inherit;
+            font-size: 0.9rem;
+            letter-spacing: normal;
+            text-transform: none;
+            outline: none;
+            transition: 180ms;
+
+            &:focus {
+                border-color: var(--primary);
+            }
+        }
     }
 }
 

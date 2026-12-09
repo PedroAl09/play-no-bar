@@ -228,3 +228,60 @@ setInterval(() => {
 
 // pros jogos poderem dar pontos: window.PlayNoBar.adicionarPontos(50)
 window.PlayNoBar = { adicionarPontos };
+
+
+/* =========================================================
+   PERFIL (pop-up)
+   ========================================================= */
+
+const CHAVE_PERFIL = "playnobar:perfil";
+
+const modalPerfil = document.querySelector("#perfil");
+const perfilAvatar = document.querySelector("#perfil-avatar");
+const perfilNomeAtual = document.querySelector("#perfil-nome-atual");
+const perfilTag = document.querySelector("#perfil-tag");
+const perfilBotoes = document.querySelectorAll("#perfil-avatares button");
+const perfilCampoNome = document.querySelector("#perfil-nome");
+const perfilCampoNivel = document.querySelector("#perfil-nivel");
+
+let perfilSalvo = {};
+try { perfilSalvo = JSON.parse(localStorage.getItem(CHAVE_PERFIL)) || {}; } catch (erro) { /* ignora */ }
+
+const perfilEstado = {
+    avatar: perfilSalvo.avatar || "🐶",
+    nome: perfilSalvo.nome || "",
+    nivel: perfilSalvo.nivel || "Jogador Iniciante"
+};
+
+function desenharPerfil() {
+    perfilAvatar.textContent = perfilEstado.avatar;
+    perfilNomeAtual.textContent = perfilEstado.nome.trim() || "Jogador";
+    perfilTag.textContent = perfilEstado.nivel;
+    perfilBotoes.forEach(b => b.setAttribute("aria-pressed", b.dataset.avatar === perfilEstado.avatar));
+    try { localStorage.setItem(CHAVE_PERFIL, JSON.stringify(perfilEstado)); } catch (erro) { /* ignora */ }
+}
+
+perfilBotoes.forEach(b => b.addEventListener("click", () => {
+    perfilEstado.avatar = b.dataset.avatar;
+    desenharPerfil();
+}));
+
+perfilCampoNome.addEventListener("input", () => {
+    perfilEstado.nome = perfilCampoNome.value;
+    desenharPerfil();
+});
+
+perfilCampoNivel.addEventListener("change", () => {
+    perfilEstado.nivel = perfilCampoNivel.value;
+    desenharPerfil();
+});
+
+document.querySelector("#btn-perfil").addEventListener("click", () => modalPerfil.showModal());
+document.querySelector("#perfil-fechar").addEventListener("click", () => modalPerfil.close());
+modalPerfil.addEventListener("click", (event) => {
+    if (event.target === modalPerfil) modalPerfil.close();
+});
+
+perfilCampoNome.value = perfilEstado.nome;
+perfilCampoNivel.value = perfilEstado.nivel;
+desenharPerfil();

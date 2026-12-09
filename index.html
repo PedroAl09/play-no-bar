@@ -23,7 +23,7 @@
             <article>
                 <button type="button"><a href="#universo"><button type="button">Universo</button></a></button>
                 <button type="button" id="btn-ranking">Ranking</button>
-                <button type="button">Sobre</button>
+                <button type="button" id="btn-perfil">Perfil</button>
             </article>
         </nav>
         <header>
@@ -421,6 +421,55 @@
             Cada jogo aberto vale +10 pontos. Os outros jogadores
             não param de jogar, então se aguenta aí.
         </p>
+    </dialog>
+
+    <!-- ===== PERFIL ===== -->
+    <dialog id="perfil" aria-labelledby="perfil-titulo">
+        <header>
+            <div>
+                <span>SEU PERFIL</span>
+                <h2 id="perfil-titulo">
+                    Quem é você
+                    <strong>no bar?</strong>
+                </h2>
+            </div>
+            <button type="button" id="perfil-fechar" aria-label="Fechar perfil">✕</button>
+        </header>
+
+        <figure>
+            <span id="perfil-avatar">🐶</span>
+            <figcaption>
+                <strong id="perfil-nome-atual">Jogador</strong>
+                <mark id="perfil-tag">Jogador Iniciante</mark>
+            </figcaption>
+        </figure>
+
+        <fieldset>
+            <legend>Escolha seu avatar</legend>
+            <div id="perfil-avatares">
+                <button type="button" data-avatar="🐶" aria-label="Caramelo">🐶</button>
+                <button type="button" data-avatar="🕊️" aria-label="Pombo">🕊️</button>
+                <button type="button" data-avatar="🦸" aria-label="Herói">🦸</button>
+                <button type="button" data-avatar="⚽" aria-label="Craque">⚽</button>
+                <button type="button" data-avatar="🍺" aria-label="Cerveja">🍺</button>
+            </div>
+        </fieldset>
+
+        <label>
+            Nome de usuário
+            <input id="perfil-nome" type="text" maxlength="20" placeholder="Digite seu nome" autocomplete="off">
+        </label>
+
+        <label>
+            Nível
+            <select id="perfil-nivel">
+                <option>Jogador Iniciante</option>
+                <option>Jogador Casual</option>
+                <option>Jogador Veterano</option>
+                <option>Jogador Mestre</option>
+                <option>Lenda do Bar</option>
+            </select>
+        </label>
     </dialog>
 
     <!-- aviso rápido quando um bot passa o usuário no ranking -->

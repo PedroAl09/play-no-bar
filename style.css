@@ -38,6 +38,74 @@ body {
 }
 
 main {
+    > #ranking {
+        display:none;
+        position:absolute;
+        top:2.5%;
+        right:14%;
+        width:250px;
+        border-radius:10px;
+        background-color:rgba(217, 108, 59, 0.45);
+        z-index:20;
+        animation-name: animation-appear;
+        animation-iteration-count:1;
+        animation-duration:300ms;
+
+            > ol {
+                display:flex;
+                align-items:center;
+                flex-direction:column;
+                list-style-type:none;
+                padding:10px;
+                gap:2em;
+
+                li:nth-of-type(1){
+                    flex-direction:row;
+                    justify-content:space-between;
+
+                    > button {
+                        background-color:var(--primary);
+                        outline:0;
+                        border:none;
+                        padding:1em;
+                        border-radius:35%;
+                        font-weight:bolder;
+                        color:var(--text);
+                    }
+                }
+                li:first-child{
+                    padding-bottom:10px;
+                }
+
+                li {
+                    width:100%;
+                    display: flex;
+                    align-items: center;
+                    flex-direction: column;
+
+                    > h5 {
+                        width:100%;
+                        font-size:1.5em;
+                    }
+
+                    &:not(:last-child) {
+                        padding-bottom:0.1em;
+                        border-bottom: 2px solid var(--border);
+                    }
+                    > img {
+                        max-width:80px;
+                        max-height:80px;
+                        border-radius:35px;
+                    }
+                    > h4 {
+                        color: var(--text);
+                    }
+                    > span {
+                        color:var(--primary-light);
+                    }
+                }
+            }
+    }
     min-height: 100vh;
     display: flex;
     flex-direction: column;
@@ -66,6 +134,7 @@ main {
     }
 
     > nav {
+        position:relative;
         width: min(1100px, 90%);
         margin-top: 24px;
         padding: 14px 20px;
